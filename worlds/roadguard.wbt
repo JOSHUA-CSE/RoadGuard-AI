@@ -1,0 +1,3453 @@
+#VRML_SIM R2025a utf8
+
+WorldInfo {
+  title "RoadGuard AI - Vision-Based Pothole Warning Simulation"
+  info [
+    "RoadGuard AI demonstrates vision-based pothole detection and spatial rear LED hazard warnings for following two-wheeler riders."
+    "Coordinate system: ENU (+X forward along road, +Y left, +Z up)."
+    "Built exclusively with lightweight Webots built-in nodes for fast local execution and webots.cloud compatibility."
+  ]
+  basicTimeStep 32
+  coordinateSystem "ENU"
+}
+
+Viewpoint {
+  fieldOfView 0.85
+  orientation 0.034395 0.781135 -0.623414 0.141027
+  position -0.80 1.35 2.55
+  description "Rear-left chase viewpoint following motorcycle rider"
+  follow "follow_motorcycle"
+  followType "Tracking Shot"
+  followSmoothness 0.2
+}
+
+Background {
+  skyColor [
+    0.58 0.76 0.94
+  ]
+  luminosity 1.0
+}
+
+DirectionalLight {
+  ambientIntensity 0.60
+  color 1 0.98 0.94
+  intensity 2.4
+  castShadows TRUE
+  direction -0.32 -0.45 -0.83
+}
+
+DirectionalLight {
+  ambientIntensity 0.22
+  color 0.88 0.93 1.0
+  intensity 0.75
+  castShadows FALSE
+  direction 0.40 0.50 -0.60
+}
+
+# ---------------------------------------------------------------------------
+# Straight two-lane asphalt road (ego lane centered at y = 0.0)
+# ---------------------------------------------------------------------------
+DEF ROAD_ENVIRONMENT Solid {
+  name "road_environment"
+  children [
+    # Wide grass ground plane below road surface (prevents edge drop-off)
+    Pose {
+      translation 50.00 1.80 -0.14
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.31 0.46 0.24
+            roughness 0.98
+            metalness 0.0
+          }
+          geometry Box {
+            size 220.00 120.00 0.24
+          }
+        }
+      ]
+    }
+    # Straight asphalt carriageway (top face at z = 0.000)
+    Pose {
+      translation 50.00 1.80 -0.10
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.24 0.25 0.27
+            roughness 0.94
+            metalness 0.0
+          }
+          geometry Box {
+            size 140.00 7.60 0.20
+          }
+        }
+      ]
+    }
+    # Right shoulder concrete curb
+    Pose {
+      translation 50.00 -2.18 0.06
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.64 0.64 0.62
+            roughness 0.90
+            metalness 0.0
+          }
+          geometry Box {
+            size 140.00 0.36 0.16
+          }
+        }
+      ]
+    }
+    # Left shoulder concrete curb
+    Pose {
+      translation 50.00 5.78 0.06
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.64 0.64 0.62
+            roughness 0.90
+            metalness 0.0
+          }
+          geometry Box {
+            size 140.00 0.36 0.16
+          }
+        }
+      ]
+    }
+    # Solid white right outer edge line (ego lane boundary y = -1.80)
+    Pose {
+      translation 50.00 -1.80 0.004
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.92 0.92 0.90
+            roughness 0.72
+            metalness 0.0
+          }
+          geometry Box {
+            size 140.00 0.13 0.004
+          }
+        }
+      ]
+    }
+    # Solid white left outer edge line (adjacent lane boundary y = +5.40)
+    Pose {
+      translation 50.00 5.40 0.004
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.92 0.92 0.90
+            roughness 0.72
+            metalness 0.0
+          }
+          geometry Box {
+            size 140.00 0.13 0.004
+          }
+        }
+      ]
+    }
+    # Dashed amber center lane divider (y = +1.80)
+      Pose {
+        translation -16.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation -10.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation -4.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 1.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 7.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 13.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 19.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 25.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 31.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 37.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 43.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 49.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 55.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 61.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 67.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 73.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 79.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 85.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 91.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 97.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 103.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 109.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 115.50 1.80 0.004
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.90 0.72 0.12
+              roughness 0.75
+              metalness 0.0
+            }
+            geometry Box {
+              size 3.00 0.12 0.004
+            }
+          }
+        ]
+      }
+    # Roadside delineator posts, street lamps, and low-poly trees
+      Pose {
+        translation -10.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation -10.042 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation -10.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation -10.042 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 0.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation -0.042 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 0.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation -0.042 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 10.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 9.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 10.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 9.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 20.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 19.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 20.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 19.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 30.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 29.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 30.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 29.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 40.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 39.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 40.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 39.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 50.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 49.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 50.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 49.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 60.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 59.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 60.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 59.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 70.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 69.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 70.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 69.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 80.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 79.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 80.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 79.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 90.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 89.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 90.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 89.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 100.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 99.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 100.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 99.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 110.00 -2.55 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 109.958 -2.55 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.52 0.08
+              emissiveColor 0.35 0.16 0.02
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 110.00 6.15 0.45
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.86 0.86 0.88
+              roughness 0.65
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.08 0.06 0.90
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 109.958 6.15 0.78
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.95 0.95
+              emissiveColor 0.25 0.25 0.25
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.015 0.065 0.12
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 0.00 -3.40 2.60
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Cylinder {
+              height 5.20
+              radius 0.075
+              subdivision 8
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 0.00 -2.75 5.18
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Box {
+              size 0.09 1.35 0.08
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 0.00 -2.15 5.10
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.96 0.92
+              emissiveColor 0.18 0.18 0.15
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.26 0.42 0.09
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 20.00 -3.40 2.60
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Cylinder {
+              height 5.20
+              radius 0.075
+              subdivision 8
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 20.00 -2.75 5.18
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Box {
+              size 0.09 1.35 0.08
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 20.00 -2.15 5.10
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.96 0.92
+              emissiveColor 0.18 0.18 0.15
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.26 0.42 0.09
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 40.00 -3.40 2.60
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Cylinder {
+              height 5.20
+              radius 0.075
+              subdivision 8
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 40.00 -2.75 5.18
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Box {
+              size 0.09 1.35 0.08
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 40.00 -2.15 5.10
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.96 0.92
+              emissiveColor 0.18 0.18 0.15
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.26 0.42 0.09
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 60.00 -3.40 2.60
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Cylinder {
+              height 5.20
+              radius 0.075
+              subdivision 8
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 60.00 -2.75 5.18
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Box {
+              size 0.09 1.35 0.08
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 60.00 -2.15 5.10
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.96 0.92
+              emissiveColor 0.18 0.18 0.15
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.26 0.42 0.09
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 80.00 -3.40 2.60
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Cylinder {
+              height 5.20
+              radius 0.075
+              subdivision 8
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 80.00 -2.75 5.18
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Box {
+              size 0.09 1.35 0.08
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 80.00 -2.15 5.10
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.96 0.92
+              emissiveColor 0.18 0.18 0.15
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.26 0.42 0.09
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 100.00 -3.40 2.60
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Cylinder {
+              height 5.20
+              radius 0.075
+              subdivision 8
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 100.00 -2.75 5.18
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.32 0.34 0.37
+              roughness 0.55
+              metalness 0.35
+            }
+            geometry Box {
+              size 0.09 1.35 0.08
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 100.00 -2.15 5.10
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.95 0.96 0.92
+              emissiveColor 0.18 0.18 0.15
+              roughness 0.3
+              metalness 0.0
+            }
+            geometry Box {
+              size 0.26 0.42 0.09
+            }
+          }
+        ]
+      }
+      Pose {
+        translation -8.00 8.40 1.05
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.36 0.25 0.16
+              roughness 0.95
+              metalness 0.0
+            }
+            geometry Cylinder {
+              height 2.10
+              radius 0.18
+              subdivision 7
+            }
+          }
+        ]
+      }
+      Pose {
+        translation -8.00 8.40 3.24
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.22 0.42 0.19
+              roughness 0.92
+              metalness 0.0
+            }
+            geometry Sphere {
+              radius 1.75
+              subdivision 1
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 10.00 -5.60 1.20
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.36 0.25 0.16
+              roughness 0.95
+              metalness 0.0
+            }
+            geometry Cylinder {
+              height 2.40
+              radius 0.18
+              subdivision 7
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 10.00 -5.60 3.34
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.25 0.47 0.19
+              roughness 0.92
+              metalness 0.0
+            }
+            geometry Sphere {
+              radius 1.45
+              subdivision 1
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 28.00 8.40 1.05
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.36 0.25 0.16
+              roughness 0.95
+              metalness 0.0
+            }
+            geometry Cylinder {
+              height 2.10
+              radius 0.18
+              subdivision 7
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 28.00 8.40 3.04
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.28 0.42 0.19
+              roughness 0.92
+              metalness 0.0
+            }
+            geometry Sphere {
+              radius 1.45
+              subdivision 1
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 46.00 -5.60 1.20
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.36 0.25 0.16
+              roughness 0.95
+              metalness 0.0
+            }
+            geometry Cylinder {
+              height 2.40
+              radius 0.18
+              subdivision 7
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 46.00 -5.60 3.54
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.22 0.47 0.19
+              roughness 0.92
+              metalness 0.0
+            }
+            geometry Sphere {
+              radius 1.75
+              subdivision 1
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 64.00 8.40 1.05
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.36 0.25 0.16
+              roughness 0.95
+              metalness 0.0
+            }
+            geometry Cylinder {
+              height 2.10
+              radius 0.18
+              subdivision 7
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 64.00 8.40 3.04
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.25 0.42 0.19
+              roughness 0.92
+              metalness 0.0
+            }
+            geometry Sphere {
+              radius 1.45
+              subdivision 1
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 82.00 -5.60 1.20
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.36 0.25 0.16
+              roughness 0.95
+              metalness 0.0
+            }
+            geometry Cylinder {
+              height 2.40
+              radius 0.18
+              subdivision 7
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 82.00 -5.60 3.34
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.28 0.47 0.19
+              roughness 0.92
+              metalness 0.0
+            }
+            geometry Sphere {
+              radius 1.45
+              subdivision 1
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 100.00 8.40 1.05
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.36 0.25 0.16
+              roughness 0.95
+              metalness 0.0
+            }
+            geometry Cylinder {
+              height 2.10
+              radius 0.18
+              subdivision 7
+            }
+          }
+        ]
+      }
+      Pose {
+        translation 100.00 8.40 3.24
+        children [
+          Shape {
+            appearance PBRAppearance {
+              baseColor 0.22 0.42 0.19
+              roughness 0.92
+              metalness 0.0
+            }
+            geometry Sphere {
+              radius 1.75
+              subdivision 1
+            }
+          }
+        ]
+      }
+  ]
+  boundingObject Pose {
+    translation 50.00 1.80 -0.10
+    children [
+      Box {
+        size 140.00 7.60 0.20
+      }
+    ]
+  }
+}
+
+# ---------------------------------------------------------------------------
+# Potholes positioned strictly between car wheel tracks (y in [-0.67, +0.67])
+# and intersecting the following motorcycle's straight path (y = 0.0)
+# ---------------------------------------------------------------------------
+DEF POTHOLE_1 Solid {
+  translation 28.000 0.140 0
+  name "pothole_1"
+  description "Simulated road pothole (0.60m x 0.42m)"
+  children [
+    # Cracked spalled asphalt apron (slightly lighter warm grey lip for contrast)
+    Transform {
+      translation 0.00 0.00 0.0018
+      scale 0.354 0.248 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.34 0.31 0.27
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0036
+            radius 1.0
+            subdivision 11
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    # Main dark recessed pothole cavity (primary irregular lobe)
+    Transform {
+      translation 0.00 0.00 0.0040
+      scale 0.288 0.202 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.032 0.030 0.034
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0040
+            radius 1.0
+            subdivision 11
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    # Offset secondary cavity lobes for organic jagged silhouette
+    Transform {
+      translation -0.066 0.034 0.0042
+      scale 0.204 0.151 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.025 0.024 0.028
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0040
+            radius 1.0
+            subdivision 9
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    Transform {
+      translation 0.078 -0.029 0.0044
+      scale 0.186 0.139 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.028 0.026 0.030
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0040
+            radius 1.0
+            subdivision 9
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    # Deep inner shadow core
+    Transform {
+      translation 0.01 -0.01 0.0062
+      scale 0.168 0.113 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.012 0.012 0.014
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0020
+            radius 1.0
+            subdivision 8
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    # Small gravel / broken asphalt spall chips along rim
+    Pose {
+      translation -0.276 0.095 0.009
+      rotation 0 0 1 0.45
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.40 0.37 0.33
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.045 0.032 0.016
+          }
+        }
+      ]
+    }
+    Pose {
+      translation 0.255 -0.105 0.008
+      rotation 0 0 1 -0.60
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.38 0.35 0.31
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.040 0.028 0.014
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -0.045 0.218 0.008
+      rotation 0 0 1 0.95
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.36 0.34 0.30
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.036 0.026 0.013
+          }
+        }
+      ]
+    }
+  ]
+}
+DEF POTHOLE_2 Solid {
+  translation 58.000 -0.180 0
+  name "pothole_2"
+  description "Simulated road pothole (0.78m x 0.64m)"
+  children [
+    # Cracked spalled asphalt apron (slightly lighter warm grey lip for contrast)
+    Transform {
+      translation 0.00 0.00 0.0018
+      scale 0.460 0.378 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.34 0.31 0.27
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0036
+            radius 1.0
+            subdivision 11
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    # Main dark recessed pothole cavity (primary irregular lobe)
+    Transform {
+      translation 0.00 0.00 0.0040
+      scale 0.374 0.307 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.032 0.030 0.034
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0040
+            radius 1.0
+            subdivision 11
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    # Offset secondary cavity lobes for organic jagged silhouette
+    Transform {
+      translation -0.086 0.051 0.0042
+      scale 0.265 0.230 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.025 0.024 0.028
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0040
+            radius 1.0
+            subdivision 9
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    Transform {
+      translation 0.101 -0.045 0.0044
+      scale 0.242 0.211 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.028 0.026 0.030
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0040
+            radius 1.0
+            subdivision 9
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    # Deep inner shadow core
+    Transform {
+      translation 0.01 -0.01 0.0062
+      scale 0.218 0.173 1
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.012 0.012 0.014
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.0020
+            radius 1.0
+            subdivision 8
+            bottom FALSE
+          }
+        }
+      ]
+    }
+    # Small gravel / broken asphalt spall chips along rim
+    Pose {
+      translation -0.359 0.144 0.009
+      rotation 0 0 1 0.45
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.40 0.37 0.33
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.045 0.032 0.016
+          }
+        }
+      ]
+    }
+    Pose {
+      translation 0.332 -0.160 0.008
+      rotation 0 0 1 -0.60
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.38 0.35 0.31
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.040 0.028 0.014
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -0.058 0.333 0.008
+      rotation 0 0 1 0.95
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.36 0.34 0.30
+            roughness 1.0
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.036 0.026 0.013
+          }
+        }
+      ]
+    }
+  ]
+}
+
+# ---------------------------------------------------------------------------
+# Four-wheeler lead vehicle with front road camera and 11-segment rear LED bar
+# Tyre inner edges: left +0.67 m, right -0.67 m (1.34 m clear underbody corridor)
+# ---------------------------------------------------------------------------
+DEF ROADGUARD_CAR Robot {
+  translation 14.000 0 0
+  name "roadguard_car"
+  description "RoadGuard AI lead four-wheeler equipped with front camera and 11-segment rear LED warning strip"
+  controller "roadguard_controller"
+  supervisor TRUE
+  children [
+    # Main lower chassis body (ground clearance 0.22 m)
+    Pose {
+      translation 0 0 0.48
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.74 0.80 0.87
+            roughness 0.34
+            metalness 0.28
+          }
+          geometry Box {
+            size 4.18 1.80 0.52
+          }
+        }
+      ]
+    }
+    # Sloped front hood (low nose so windshield camera sees road cleanly ahead)
+    Pose {
+      translation 1.38 0 0.735
+      rotation 0 1 0 0.065
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.76 0.82 0.89
+            roughness 0.32
+            metalness 0.30
+          }
+          geometry Box {
+            size 1.44 1.72 0.08
+          }
+        }
+      ]
+    }
+    # Cabin / greenhouse roof & pillars
+    Pose {
+      translation -0.40 0 1.09
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.74 0.80 0.87
+            roughness 0.34
+            metalness 0.28
+          }
+          geometry Box {
+            size 1.92 1.54 0.70
+          }
+        }
+      ]
+    }
+    # Slightly raised roof panel
+    Pose {
+      translation -0.38 0 1.455
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.82 0.86 0.91
+            roughness 0.28
+            metalness 0.25
+          }
+          geometry Box {
+            size 1.88 1.46 0.05
+          }
+        }
+      ]
+    }
+    # Front windshield glass (cleanly angled ahead of cabin front face at x=+0.56)
+    Pose {
+      translation 0.71 0 1.08
+      rotation 0 1 0 -0.46
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.20 0.28
+            roughness 0.12
+            metalness 0.20
+          }
+          geometry Box {
+            size 0.04 1.44 0.72
+          }
+        }
+      ]
+    }
+    # Rear windshield glass (flush against rear cabin face at x=-1.36)
+    Pose {
+      translation -1.48 0 1.11
+      rotation 0 1 0 0.38
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.20 0.28
+            roughness 0.12
+            metalness 0.20
+          }
+          geometry Box {
+            size 0.04 1.40 0.64
+          }
+        }
+      ]
+    }
+    # Side window bands (left & right)
+    Pose {
+      translation -0.35 0.775 1.14
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.20 0.28
+            roughness 0.14
+            metalness 0.20
+          }
+          geometry Box {
+            size 1.68 0.02 0.42
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -0.35 -0.775 1.14
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.20 0.28
+            roughness 0.14
+            metalness 0.20
+          }
+          geometry Box {
+            size 1.68 0.02 0.42
+          }
+        }
+      ]
+    }
+    # Side mirrors
+    Pose {
+      translation 0.56 0.90 0.88
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.18 0.20 0.23
+            roughness 0.45
+            metalness 0.20
+          }
+          geometry Box {
+            size 0.14 0.22 0.10
+          }
+        }
+      ]
+    }
+    Pose {
+      translation 0.56 -0.90 0.88
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.18 0.20 0.23
+            roughness 0.45
+            metalness 0.20
+          }
+          geometry Box {
+            size 0.14 0.22 0.10
+          }
+        }
+      ]
+    }
+    # Front bumper & grille (distinguishes front clearly)
+    Pose {
+      translation 2.11 0 0.34
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.16 0.17 0.19
+            roughness 0.75
+            metalness 0.10
+          }
+          geometry Box {
+            size 0.08 1.82 0.28
+          }
+        }
+      ]
+    }
+    # Front grille intake
+    Pose {
+      translation 2.105 0 0.55
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.07 0.08 0.09
+            roughness 0.65
+            metalness 0.20
+          }
+          geometry Box {
+            size 0.04 0.96 0.18
+          }
+        }
+      ]
+    }
+    # Headlights (front left & right)
+    Pose {
+      translation 2.10 0.66 0.59
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.96 0.97 0.90
+            emissiveColor 0.95 0.92 0.78
+            emissiveIntensity 1.5
+            roughness 0.15
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.04 0.34 0.12
+          }
+        }
+      ]
+    }
+    Pose {
+      translation 2.10 -0.66 0.59
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.96 0.97 0.90
+            emissiveColor 0.95 0.92 0.78
+            emissiveIntensity 1.5
+            roughness 0.15
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.04 0.34 0.12
+          }
+        }
+      ]
+    }
+    # Rear bumper trim
+    Pose {
+      translation -2.11 0 0.34
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.16 0.17 0.19
+            roughness 0.75
+            metalness 0.10
+          }
+          geometry Box {
+            size 0.08 1.82 0.26
+          }
+        }
+      ]
+    }
+    # Rear trunk accent & license plate (distinguishes rear clearly)
+    Pose {
+      translation -2.10 0 0.54
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.90 0.91 0.92
+            roughness 0.55
+            metalness 0.05
+          }
+          geometry Box {
+            size 0.03 0.52 0.13
+          }
+        }
+      ]
+    }
+    # Dim outer tail-lights (kept distinct below/outside the warning LED bar)
+    Pose {
+      translation -2.102 0.74 0.58
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.45 0.06 0.06
+            emissiveColor 0.25 0.02 0.02
+            roughness 0.25
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.03 0.24 0.11
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -2.102 -0.74 0.58
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.45 0.06 0.06
+            emissiveColor 0.25 0.02 0.02
+            roughness 0.25
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.03 0.24 0.11
+          }
+        }
+      ]
+    }
+    # Rear trunk decklip connecting body seamlessly to LED housing
+    Pose {
+      translation -1.72 0 0.775
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.74 0.80 0.87
+            roughness 0.34
+            metalness 0.28
+          }
+          geometry Box {
+            size 0.74 1.66 0.09
+          }
+        }
+      ]
+    }
+    # Dark matte housing for the 11-segment rear warning LED strip
+    Pose {
+      translation -2.095 0 0.790
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.045 0.048 0.055
+            roughness 0.55
+            metalness 0.15
+          }
+          geometry Box {
+            size 0.045 1.72 0.145
+          }
+        }
+      ]
+    }
+    # 11 independently controlled rear warning LED segments (led_0 left .. led_10 right)
+    LED {
+      translation -2.116 0.750 0.790
+      name "led_0"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 0.600 0.790
+      name "led_1"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 0.450 0.790
+      name "led_2"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 0.300 0.790
+      name "led_3"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 0.150 0.790
+      name "led_4"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 0.000 0.790
+      name "led_5"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 -0.150 0.790
+      name "led_6"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 -0.300 0.790
+      name "led_7"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 -0.450 0.790
+      name "led_8"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 -0.600 0.790
+      name "led_9"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    LED {
+      translation -2.116 -0.750 0.790
+      name "led_10"
+      color [
+        1 0.50 0.0
+        1 0.06 0.0
+      ]
+      gradual FALSE
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.14 0.11 0.09
+            roughness 0.22
+            metalness 0.0
+            emissiveColor 0 0 0
+            emissiveIntensity 4.5
+          }
+          geometry Box {
+            size 0.032 0.130 0.088
+          }
+        }
+      ]
+    }
+    # Front-facing camera pod mounted at windshield header (behind lens at x=0.72)
+    Pose {
+      translation 0.620 0 1.500
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.08 0.09 0.11
+            roughness 0.45
+            metalness 0.25
+          }
+          geometry Box {
+            size 0.14 0.18 0.09
+          }
+        }
+      ]
+    }
+    Camera {
+      translation 0.720 0 1.500
+      rotation 0 1 0 0.2400
+      name "front_camera"
+      fieldOfView 1.1000
+      width 640
+      height 360
+      near 0.1
+      far 150.0
+      antiAliasing FALSE
+    }
+    Display {
+      name "cv_display"
+      width 640
+      height 360
+    }
+    # Four wheels (center-to-center track 1.56 m, tyre width 0.22 m)
+    DEF CAR_WHEEL_FL Pose {
+      translation 1.320 0.780 0.330
+      children [
+        Pose {
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.08 0.08 0.09
+                roughness 0.92
+                metalness 0.0
+              }
+              geometry Cylinder {
+                height 0.220
+                radius 0.330
+                subdivision 20
+              }
+            }
+          ]
+        }
+        # Metallic alloy rim
+        Pose {
+          translation 0 0.113 0
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.72 0.75 0.79
+                roughness 0.32
+                metalness 0.75
+              }
+              geometry Cylinder {
+                height 0.020
+                radius 0.191
+                subdivision 16
+              }
+            }
+          ]
+        }
+        # Cross spokes (make rotation visually evident)
+        Pose {
+          translation 0 0.124 0
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.25 0.27 0.30
+                roughness 0.45
+                metalness 0.55
+              }
+              geometry Box {
+                size 0.337 0.012 0.055
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0 0.124 0
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.25 0.27 0.30
+                roughness 0.45
+                metalness 0.55
+              }
+              geometry Box {
+                size 0.055 0.012 0.337
+              }
+            }
+          ]
+        }
+      ]
+    }
+    DEF CAR_WHEEL_FR Pose {
+      translation 1.320 -0.780 0.330
+      children [
+        Pose {
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.08 0.08 0.09
+                roughness 0.92
+                metalness 0.0
+              }
+              geometry Cylinder {
+                height 0.220
+                radius 0.330
+                subdivision 20
+              }
+            }
+          ]
+        }
+        # Metallic alloy rim
+        Pose {
+          translation 0 -0.113 0
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.72 0.75 0.79
+                roughness 0.32
+                metalness 0.75
+              }
+              geometry Cylinder {
+                height 0.020
+                radius 0.191
+                subdivision 16
+              }
+            }
+          ]
+        }
+        # Cross spokes (make rotation visually evident)
+        Pose {
+          translation 0 -0.124 0
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.25 0.27 0.30
+                roughness 0.45
+                metalness 0.55
+              }
+              geometry Box {
+                size 0.337 0.012 0.055
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0 -0.124 0
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.25 0.27 0.30
+                roughness 0.45
+                metalness 0.55
+              }
+              geometry Box {
+                size 0.055 0.012 0.337
+              }
+            }
+          ]
+        }
+      ]
+    }
+    DEF CAR_WHEEL_RL Pose {
+      translation -1.320 0.780 0.330
+      children [
+        Pose {
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.08 0.08 0.09
+                roughness 0.92
+                metalness 0.0
+              }
+              geometry Cylinder {
+                height 0.220
+                radius 0.330
+                subdivision 20
+              }
+            }
+          ]
+        }
+        # Metallic alloy rim
+        Pose {
+          translation 0 0.113 0
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.72 0.75 0.79
+                roughness 0.32
+                metalness 0.75
+              }
+              geometry Cylinder {
+                height 0.020
+                radius 0.191
+                subdivision 16
+              }
+            }
+          ]
+        }
+        # Cross spokes (make rotation visually evident)
+        Pose {
+          translation 0 0.124 0
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.25 0.27 0.30
+                roughness 0.45
+                metalness 0.55
+              }
+              geometry Box {
+                size 0.337 0.012 0.055
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0 0.124 0
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.25 0.27 0.30
+                roughness 0.45
+                metalness 0.55
+              }
+              geometry Box {
+                size 0.055 0.012 0.337
+              }
+            }
+          ]
+        }
+      ]
+    }
+    DEF CAR_WHEEL_RR Pose {
+      translation -1.320 -0.780 0.330
+      children [
+        Pose {
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.08 0.08 0.09
+                roughness 0.92
+                metalness 0.0
+              }
+              geometry Cylinder {
+                height 0.220
+                radius 0.330
+                subdivision 20
+              }
+            }
+          ]
+        }
+        # Metallic alloy rim
+        Pose {
+          translation 0 -0.113 0
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.72 0.75 0.79
+                roughness 0.32
+                metalness 0.75
+              }
+              geometry Cylinder {
+                height 0.020
+                radius 0.191
+                subdivision 16
+              }
+            }
+          ]
+        }
+        # Cross spokes (make rotation visually evident)
+        Pose {
+          translation 0 -0.124 0
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.25 0.27 0.30
+                roughness 0.45
+                metalness 0.55
+              }
+              geometry Box {
+                size 0.337 0.012 0.055
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0 -0.124 0
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.25 0.27 0.30
+                roughness 0.45
+                metalness 0.55
+              }
+              geometry Box {
+                size 0.055 0.012 0.337
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+# ---------------------------------------------------------------------------
+# Following motorcycle with rider (moves along y = 0.0, 10.0 m behind car)
+# ---------------------------------------------------------------------------
+DEF FOLLOW_MOTORCYCLE Solid {
+  translation 4.000 0 0
+  name "follow_motorcycle"
+  description "Following two-wheeler motorcycle and rider"
+  children [
+    # Wheels
+    DEF MOTO_WHEEL_F Pose {
+      translation 0.720 0 0.300
+      children [
+        Pose {
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.07 0.07 0.08
+                roughness 0.90
+                metalness 0.0
+              }
+              geometry Cylinder {
+                height 0.120
+                radius 0.300
+                subdivision 18
+              }
+            }
+          ]
+        }
+        Pose {
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.68 0.71 0.75
+                roughness 0.35
+                metalness 0.70
+              }
+              geometry Cylinder {
+                height 0.132
+                radius 0.180
+                subdivision 14
+              }
+            }
+          ]
+        }
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.24 0.26 0.28
+            roughness 0.50
+            metalness 0.45
+          }
+          geometry Box {
+            size 0.318 0.142 0.045
+          }
+        }
+      ]
+    }
+    DEF MOTO_WHEEL_R Pose {
+      translation -0.720 0 0.300
+      children [
+        Pose {
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.07 0.07 0.08
+                roughness 0.90
+                metalness 0.0
+              }
+              geometry Cylinder {
+                height 0.120
+                radius 0.300
+                subdivision 18
+              }
+            }
+          ]
+        }
+        Pose {
+          rotation 1 0 0 1.5707963
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.68 0.71 0.75
+                roughness 0.35
+                metalness 0.70
+              }
+              geometry Cylinder {
+                height 0.132
+                radius 0.180
+                subdivision 14
+              }
+            }
+          ]
+        }
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.24 0.26 0.28
+            roughness 0.50
+            metalness 0.45
+          }
+          geometry Box {
+            size 0.318 0.142 0.045
+          }
+        }
+      ]
+    }
+    # Engine & lower frame
+    Pose {
+      translation -0.05 0 0.48
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.16 0.17 0.20
+            roughness 0.55
+            metalness 0.55
+          }
+          geometry Box {
+            size 0.86 0.26 0.34
+          }
+        }
+      ]
+    }
+    # Fuel tank / fairing (cobalt blue accent)
+    Pose {
+      translation 0.22 0 0.78
+      rotation 0 1 0 -0.14
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.10 0.38 0.76
+            roughness 0.30
+            metalness 0.35
+          }
+          geometry Box {
+            size 0.54 0.32 0.26
+          }
+        }
+      ]
+    }
+    # Seat & tail section
+    Pose {
+      translation -0.34 0 0.74
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.11 0.11 0.12
+            roughness 0.82
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.64 0.26 0.14
+          }
+        }
+      ]
+    }
+    # Rear tail light
+    Pose {
+      translation -0.74 0 0.78
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.75 0.08 0.08
+            emissiveColor 0.55 0.04 0.04
+            roughness 0.25
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.06 0.16 0.08
+          }
+        }
+      ]
+    }
+    # Front fork legs (angled down toward front axle)
+    Pose {
+      translation 0.58 0.08 0.64
+      rotation 0 1 0 -0.38
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.62 0.65 0.68
+            roughness 0.30
+            metalness 0.80
+          }
+          geometry Cylinder {
+            height 0.74
+            radius 0.025
+            subdivision 8
+          }
+        }
+      ]
+    }
+    Pose {
+      translation 0.58 -0.08 0.64
+      rotation 0 1 0 -0.38
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.62 0.65 0.68
+            roughness 0.30
+            metalness 0.80
+          }
+          geometry Cylinder {
+            height 0.74
+            radius 0.025
+            subdivision 8
+          }
+        }
+      ]
+    }
+    # Handlebars
+    Pose {
+      translation 0.44 0 0.99
+      rotation 1 0 0 1.5707963
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.12 0.13 0.14
+            roughness 0.55
+            metalness 0.40
+          }
+          geometry Cylinder {
+            height 0.72
+            radius 0.022
+            subdivision 8
+          }
+        }
+      ]
+    }
+    # Front headlight
+    Pose {
+      translation 0.62 0 0.89
+      rotation 0 1 0 1.5707963
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.98 0.98 0.90
+            emissiveColor 0.95 0.92 0.78
+            emissiveIntensity 1.4
+            roughness 0.18
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.08
+            radius 0.095
+            subdivision 12
+          }
+        }
+      ]
+    }
+    # Seated rider torso (high-visibility safety jacket accent)
+    Pose {
+      translation -0.14 0 1.07
+      rotation 0 1 0 0.24
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.18 0.22 0.28
+            roughness 0.85
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.26 0.36 0.48
+          }
+        }
+      ]
+    }
+    # Reflective back strip on rider jacket
+    Pose {
+      translation -0.28 0 1.12
+      rotation 0 1 0 0.24
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.72 0.88 0.16
+            roughness 0.45
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.03 0.28 0.09
+          }
+        }
+      ]
+    }
+    # Rider arms reaching handlebars
+    Pose {
+      translation 0.18 0.22 1.07
+      rotation 0 1 0 1.25
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.18 0.22 0.28
+            roughness 0.85
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.48
+            radius 0.055
+            subdivision 8
+          }
+        }
+      ]
+    }
+    Pose {
+      translation 0.18 -0.22 1.07
+      rotation 0 1 0 1.25
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.18 0.22 0.28
+            roughness 0.85
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.48
+            radius 0.055
+            subdivision 8
+          }
+        }
+      ]
+    }
+    # Rider legs
+    Pose {
+      translation -0.02 0.17 0.62
+      rotation 0 1 0 -0.42
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.15 0.18 0.24
+            roughness 0.90
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.56
+            radius 0.075
+            subdivision 8
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -0.02 -0.17 0.62
+      rotation 0 1 0 -0.42
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.15 0.18 0.24
+            roughness 0.90
+            metalness 0.0
+          }
+          geometry Cylinder {
+            height 0.56
+            radius 0.075
+            subdivision 8
+          }
+        }
+      ]
+    }
+    # Rider helmet
+    Pose {
+      translation -0.06 0 1.44
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.90 0.92 0.94
+            roughness 0.22
+            metalness 0.10
+          }
+          geometry Sphere {
+            radius 0.145
+            subdivision 2
+          }
+        }
+      ]
+    }
+    # Helmet visor
+    Pose {
+      translation 0.06 0 1.44
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.08 0.10 0.14
+            roughness 0.10
+            metalness 0.30
+          }
+          geometry Box {
+            size 0.09 0.19 0.08
+          }
+        }
+      ]
+    }
+  ]
+}

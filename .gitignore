@@ -1,0 +1,18 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Optional local diagnostic exports
+controllers/roadguard_controller/diagnostics/
+
+# Webots user/editor temp files
+worlds/.*.wbproj
+worlds/.tmp*
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
