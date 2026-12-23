@@ -3,22 +3,22 @@
 WorldInfo {
   title "RoadGuard AI - Vision-Based Pothole Warning Simulation"
   info [
-    "RoadGuard AI demonstrates vision-based pothole detection and spatial rear LED hazard warnings for following two-wheeler riders."
+    "RoadGuard AI demonstrates YOLO26n vision-based pothole detection (position + diameter), spatial rear LED warnings, and reactive two-wheeler rider avoidance."
     "Coordinate system: ENU (+X forward along road, +Y left, +Z up)."
-    "Built exclusively with lightweight Webots built-in nodes for fast local execution and webots.cloud compatibility."
+    "Lightweight scene built with Webots built-in primitives and power-of-two Indian road textures."
   ]
   basicTimeStep 32
   coordinateSystem "ENU"
 }
 
 Viewpoint {
-  fieldOfView 0.85
-  orientation 0.034395 0.781135 -0.623414 0.141027
-  position -0.80 1.35 2.55
-  description "Rear-left chase viewpoint following motorcycle rider"
-  follow "follow_motorcycle"
+  fieldOfView 0.80
+  orientation 0.084915 0.659380 -0.746999 0.341438
+  position -0.80 3.30 3.65
+  description "Elevated rear-left 3/4 jury viewpoint tracking steady lane center"
+  follow "camera_anchor"
   followType "Tracking Shot"
-  followSmoothness 0.2
+  followSmoothness 0.22
 }
 
 Background {
@@ -44,13 +44,20 @@ DirectionalLight {
   direction 0.40 0.50 -0.60
 }
 
+# Invisible steady lane-center camera anchor so the jury view stays smooth during bike swerves
+DEF CAMERA_ANCHOR Solid {
+  translation 4.000 0 0
+  name "camera_anchor"
+  children []
+}
+
 # ---------------------------------------------------------------------------
-# Straight two-lane asphalt road (ego lane centered at y = 0.0)
+# Straight two-lane weathered Indian asphalt road (ego lane centered at y = 0.0)
 # ---------------------------------------------------------------------------
 DEF ROAD_ENVIRONMENT Solid {
   name "road_environment"
   children [
-    # Wide grass ground plane below road surface (prevents edge drop-off)
+    # Wide grass ground plane below road surface
     Pose {
       translation 50.00 1.80 -0.14
       children [
@@ -1848,8 +1855,7 @@ DEF ROAD_ENVIRONMENT Solid {
 }
 
 # ---------------------------------------------------------------------------
-# Potholes positioned strictly between car wheel tracks (y in [-0.67, +0.67])
-# and intersecting the following motorcycle's straight path (y = 0.0)
+# Potholes strictly between car wheel tracks (y in [-0.67, +0.67])
 # ---------------------------------------------------------------------------
 DEF POTHOLE_1 Solid {
   translation 28.000 0.080 0
@@ -1971,42 +1977,150 @@ DEF POTHOLE_2 Solid {
 }
 
 # ---------------------------------------------------------------------------
-# Four-wheeler lead vehicle with front road camera and 11-segment rear LED bar
+# Indian sub-4m compact SUV / hatchback (pearl white + dark cladding + HSRP plates)
 # Tyre inner edges: left +0.67 m, right -0.67 m (1.34 m clear underbody corridor)
 # ---------------------------------------------------------------------------
 DEF ROADGUARD_CAR Robot {
   translation 14.000 0 0
   name "roadguard_car"
-  description "RoadGuard AI lead four-wheeler equipped with front camera and 11-segment rear LED warning strip"
+  description "RoadGuard AI pearl-white Indian compact SUV with front camera and 11-segment rear LED warning strip"
   controller "roadguard_controller"
   supervisor TRUE
   children [
-    # Main lower chassis body (ground clearance 0.22 m)
+    # Matte black SUV lower rocker cladding (ground clearance 0.22 m)
     Pose {
-      translation 0 0 0.48
+      translation 0 0 0.295
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.74 0.80 0.87
-            roughness 0.34
-            metalness 0.28
+            baseColor 0.10 0.11 0.12
+            roughness 0.78
+            metalness 0.08
           }
           geometry Box {
-            size 4.18 1.80 0.52
+            size 4.20 1.82 0.15
           }
         }
       ]
     }
-    # Sloped front hood (low nose so windshield camera sees road cleanly ahead)
+    # Main pearl-white lower body
     Pose {
-      translation 1.38 0 0.735
+      translation 0 0 0.56
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.90 0.91 0.93
+            roughness 0.24
+            metalness 0.18
+          }
+          geometry Box {
+            size 4.18 1.80 0.40
+          }
+        }
+      ]
+    }
+    # Subtle side body character crease strips (left & right)
+    Pose {
+      translation 0 0.904 0.59
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.80 0.82 0.85
+            roughness 0.28
+            metalness 0.18
+          }
+          geometry Box {
+            size 2.55 0.012 0.045
+          }
+        }
+      ]
+    }
+    Pose {
+      translation 0 -0.904 0.59
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.80 0.82 0.85
+            roughness 0.28
+            metalness 0.18
+          }
+          geometry Box {
+            size 2.55 0.012 0.045
+          }
+        }
+      ]
+    }
+    # Door handles (front & rear, left & right)
+    Pose {
+      translation 0.10 0.91 0.71
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.18 0.19 0.21
+            roughness 0.35
+            metalness 0.20
+          }
+          geometry Box {
+            size 0.16 0.025 0.032
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -0.78 0.91 0.71
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.18 0.19 0.21
+            roughness 0.35
+            metalness 0.20
+          }
+          geometry Box {
+            size 0.16 0.025 0.032
+          }
+        }
+      ]
+    }
+    Pose {
+      translation 0.10 -0.91 0.71
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.18 0.19 0.21
+            roughness 0.35
+            metalness 0.20
+          }
+          geometry Box {
+            size 0.16 0.025 0.032
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -0.78 -0.91 0.71
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.18 0.19 0.21
+            roughness 0.35
+            metalness 0.20
+          }
+          geometry Box {
+            size 0.16 0.025 0.032
+          }
+        }
+      ]
+    }
+    # Sloped sculpted front hood (kept low so windshield camera clears easily)
+    Pose {
+      translation 1.38 0 0.75
       rotation 0 1 0 0.065
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.76 0.82 0.89
-            roughness 0.32
-            metalness 0.30
+            baseColor 0.91 0.92 0.94
+            roughness 0.22
+            metalness 0.18
           }
           geometry Box {
             size 1.44 1.72 0.08
@@ -2014,48 +2128,94 @@ DEF ROADGUARD_CAR Robot {
         }
       ]
     }
-    # Cabin / greenhouse roof & pillars
+    # Cabin / greenhouse (floating-roof SUV styling)
     Pose {
-      translation -0.40 0 1.09
+      translation -0.42 0 1.09
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.74 0.80 0.87
-            roughness 0.34
-            metalness 0.28
+            baseColor 0.90 0.91 0.93
+            roughness 0.24
+            metalness 0.18
           }
           geometry Box {
-            size 1.92 1.54 0.70
+            size 1.96 1.54 0.68
           }
         }
       ]
     }
-    # Slightly raised roof panel
+    # Contrast glossy black roof cap + roof rails + shark-fin antenna
     Pose {
-      translation -0.38 0 1.455
+      translation -0.44 0 1.445
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.82 0.86 0.91
-            roughness 0.28
-            metalness 0.25
+            baseColor 0.12 0.13 0.15
+            roughness 0.22
+            metalness 0.30
           }
           geometry Box {
-            size 1.88 1.46 0.05
+            size 1.90 1.48 0.045
           }
         }
       ]
     }
-    # Front windshield glass (cleanly angled ahead of cabin front face at x=+0.56)
+    Pose {
+      translation -0.48 0.66 1.495
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.68 0.71 0.74
+            roughness 0.32
+            metalness 0.65
+          }
+          geometry Box {
+            size 1.55 0.055 0.055
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -0.48 -0.66 1.495
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.68 0.71 0.74
+            roughness 0.32
+            metalness 0.65
+          }
+          geometry Box {
+            size 1.55 0.055 0.055
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -1.16 0 1.515
+      rotation 0 1 0 -0.25
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.12 0.13 0.15
+            roughness 0.30
+            metalness 0.30
+          }
+          geometry Box {
+            size 0.14 0.045 0.10
+          }
+        }
+      ]
+    }
+    # Front windshield glass
     Pose {
       translation 0.71 0 1.08
       rotation 0 1 0 -0.46
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.14 0.20 0.28
-            roughness 0.12
-            metalness 0.20
+            baseColor 0.10 0.15 0.22
+            roughness 0.10
+            metalness 0.25
           }
           geometry Box {
             size 0.04 1.44 0.72
@@ -2063,16 +2223,16 @@ DEF ROADGUARD_CAR Robot {
         }
       ]
     }
-    # Rear windshield glass (flush against rear cabin face at x=-1.36)
+    # Rear windshield glass + rear wiper
     Pose {
-      translation -1.48 0 1.11
+      translation -1.49 0 1.11
       rotation 0 1 0 0.38
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.14 0.20 0.28
-            roughness 0.12
-            metalness 0.20
+            baseColor 0.10 0.15 0.22
+            roughness 0.10
+            metalness 0.25
           }
           geometry Box {
             size 0.04 1.40 0.64
@@ -2080,45 +2240,91 @@ DEF ROADGUARD_CAR Robot {
         }
       ]
     }
-    # Side window bands (left & right)
     Pose {
-      translation -0.35 0.775 1.14
+      translation -1.56 0.12 0.94
+      rotation 0 1 0 0.38
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.14 0.20 0.28
-            roughness 0.14
+            baseColor 0.08 0.09 0.10
+            roughness 0.55
             metalness 0.20
           }
           geometry Box {
-            size 1.68 0.02 0.42
+            size 0.02 0.34 0.025
+          }
+        }
+      ]
+    }
+    # Side windows with blacked-out B-pillars
+    Pose {
+      translation -0.42 0.775 1.14
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.10 0.15 0.22
+            roughness 0.12
+            metalness 0.25
+          }
+          geometry Box {
+            size 1.72 0.02 0.42
           }
         }
       ]
     }
     Pose {
-      translation -0.35 -0.775 1.14
+      translation -0.42 -0.775 1.14
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.14 0.20 0.28
-            roughness 0.14
-            metalness 0.20
+            baseColor 0.10 0.15 0.22
+            roughness 0.12
+            metalness 0.25
           }
           geometry Box {
-            size 1.68 0.02 0.42
+            size 1.72 0.02 0.42
           }
         }
       ]
     }
-    # Side mirrors
+    Pose {
+      translation -0.34 0.788 1.14
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.08 0.09 0.10
+            roughness 0.50
+            metalness 0.15
+          }
+          geometry Box {
+            size 0.11 0.015 0.43
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -0.34 -0.788 1.14
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.08 0.09 0.10
+            roughness 0.50
+            metalness 0.15
+          }
+          geometry Box {
+            size 0.11 0.015 0.43
+          }
+        }
+      ]
+    }
+    # Side mirrors with subtle amber indicator strip
     Pose {
       translation 0.56 0.90 0.88
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.18 0.20 0.23
-            roughness 0.45
+            baseColor 0.12 0.13 0.15
+            roughness 0.35
             metalness 0.20
           }
           geometry Box {
@@ -2132,8 +2338,8 @@ DEF ROADGUARD_CAR Robot {
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.18 0.20 0.23
-            roughness 0.45
+            baseColor 0.12 0.13 0.15
+            roughness 0.35
             metalness 0.20
           }
           geometry Box {
@@ -2142,147 +2348,333 @@ DEF ROADGUARD_CAR Robot {
         }
       ]
     }
-    # Front bumper & grille (distinguishes front clearly)
+    # Front bumper, silver skid plate, grille, chrome wing, headlights & fog lamps
     Pose {
-      translation 2.11 0 0.34
+      translation 2.11 0 0.30
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.16 0.17 0.19
-            roughness 0.75
-            metalness 0.10
+            baseColor 0.10 0.11 0.12
+            roughness 0.78
+            metalness 0.08
           }
           geometry Box {
-            size 0.08 1.82 0.28
+            size 0.08 1.82 0.20
           }
         }
       ]
     }
-    # Front grille intake
+    Pose {
+      translation 2.135 0 0.25
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.64 0.67 0.71
+            roughness 0.35
+            metalness 0.60
+          }
+          geometry Box {
+            size 0.04 0.92 0.09
+          }
+        }
+      ]
+    }
     Pose {
       translation 2.105 0 0.55
       children [
         Shape {
           appearance PBRAppearance {
             baseColor 0.07 0.08 0.09
-            roughness 0.65
-            metalness 0.20
+            roughness 0.62
+            metalness 0.22
           }
           geometry Box {
-            size 0.04 0.96 0.18
+            size 0.04 1.02 0.18
           }
         }
       ]
     }
-    # Headlights (front left & right)
     Pose {
-      translation 2.10 0.66 0.59
+      translation 2.126 0 0.61
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.96 0.97 0.90
-            emissiveColor 0.95 0.92 0.78
-            emissiveIntensity 1.5
-            roughness 0.15
+            baseColor 0.78 0.81 0.85
+            roughness 0.22
+            metalness 0.85
+          }
+          geometry Box {
+            size 0.02 1.00 0.025
+          }
+        }
+      ]
+    }
+    Pose {
+      translation 2.102 0.66 0.60
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.96 0.98 1.0
+            emissiveColor 0.94 0.94 0.88
+            emissiveIntensity 1.6
+            roughness 0.12
             metalness 0.0
           }
           geometry Box {
-            size 0.04 0.34 0.12
+            size 0.04 0.36 0.10
           }
         }
       ]
     }
     Pose {
-      translation 2.10 -0.66 0.59
+      translation 2.102 -0.66 0.60
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.96 0.97 0.90
-            emissiveColor 0.95 0.92 0.78
-            emissiveIntensity 1.5
-            roughness 0.15
+            baseColor 0.96 0.98 1.0
+            emissiveColor 0.94 0.94 0.88
+            emissiveIntensity 1.6
+            roughness 0.12
             metalness 0.0
           }
           geometry Box {
-            size 0.04 0.34 0.12
+            size 0.04 0.36 0.10
           }
         }
       ]
     }
-    # Rear bumper trim
     Pose {
-      translation -2.11 0 0.34
+      translation 2.11 0.70 0.42
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.16 0.17 0.19
-            roughness 0.75
-            metalness 0.10
+            baseColor 0.95 0.95 0.88
+            emissiveColor 0.45 0.42 0.30
+            roughness 0.20
+            metalness 0.0
           }
           geometry Box {
-            size 0.08 1.82 0.26
+            size 0.03 0.11 0.08
           }
         }
       ]
     }
-    # Rear trunk accent & license plate (distinguishes rear clearly)
     Pose {
-      translation -2.10 0 0.54
+      translation 2.11 -0.70 0.42
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.90 0.91 0.92
-            roughness 0.55
+            baseColor 0.95 0.95 0.88
+            emissiveColor 0.45 0.42 0.30
+            roughness 0.20
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.03 0.11 0.08
+          }
+        }
+      ]
+    }
+    # Front Indian HSRP number plate
+    Pose {
+      translation 2.140 0.000 0.400
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.94 0.95 0.96
+            roughness 0.45
             metalness 0.05
           }
           geometry Box {
-            size 0.03 0.52 0.13
+            size 0.022 0.52 0.115
+          }
+        }
+      ]
+    }
+    # Plate border
+    Pose {
+      translation 2.138 0.000 0.400
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.08 0.09 0.11
+            roughness 0.60
+            metalness 0.10
+          }
+          geometry Box {
+            size 0.016 0.54 0.132
+          }
+        }
+      ]
+    }
+    # Blue IND hologram strip
+    Pose {
+      translation 2.148 -0.215 0.400
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.08 0.24 0.68
+            roughness 0.35
+            metalness 0.10
+          }
+          geometry Box {
+            size 0.012 0.068 0.102
+          }
+        }
+      ]
+    }
+    # Stylized dark alphanumeric bars
+    Pose {
+      translation 2.149 0.039 0.400
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.10 0.11 0.13
+            roughness 0.55
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.010 0.33 0.036
+          }
+        }
+      ]
+    }
+    # Rear bumper, silver skid plate & Indian HSRP number plate
+    Pose {
+      translation -2.11 0 0.30
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.10 0.11 0.12
+            roughness 0.78
+            metalness 0.08
+          }
+          geometry Box {
+            size 0.08 1.82 0.20
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -2.135 0 0.25
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.64 0.67 0.71
+            roughness 0.35
+            metalness 0.60
+          }
+          geometry Box {
+            size 0.04 0.92 0.09
+          }
+        }
+      ]
+    }
+    Pose {
+      translation -2.110 0.000 0.530
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.94 0.95 0.96
+            roughness 0.45
+            metalness 0.05
+          }
+          geometry Box {
+            size 0.022 0.52 0.115
+          }
+        }
+      ]
+    }
+    # Plate border
+    Pose {
+      translation -2.108 0.000 0.530
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.08 0.09 0.11
+            roughness 0.60
+            metalness 0.10
+          }
+          geometry Box {
+            size 0.016 0.54 0.132
+          }
+        }
+      ]
+    }
+    # Blue IND hologram strip
+    Pose {
+      translation -2.118 0.215 0.530
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.08 0.24 0.68
+            roughness 0.35
+            metalness 0.10
+          }
+          geometry Box {
+            size 0.012 0.068 0.102
+          }
+        }
+      ]
+    }
+    # Stylized dark alphanumeric bars
+    Pose {
+      translation -2.119 -0.039 0.530
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.10 0.11 0.13
+            roughness 0.55
+            metalness 0.0
+          }
+          geometry Box {
+            size 0.010 0.33 0.036
           }
         }
       ]
     }
     # Dim outer tail-lights (kept distinct below/outside the warning LED bar)
     Pose {
-      translation -2.102 0.74 0.58
+      translation -2.102 0.72 0.56
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.45 0.06 0.06
-            emissiveColor 0.25 0.02 0.02
-            roughness 0.25
+            baseColor 0.48 0.06 0.06
+            emissiveColor 0.28 0.02 0.02
+            roughness 0.22
             metalness 0.0
           }
           geometry Box {
-            size 0.03 0.24 0.11
+            size 0.03 0.28 0.11
           }
         }
       ]
     }
     Pose {
-      translation -2.102 -0.74 0.58
+      translation -2.102 -0.72 0.56
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.45 0.06 0.06
-            emissiveColor 0.25 0.02 0.02
-            roughness 0.25
+            baseColor 0.48 0.06 0.06
+            emissiveColor 0.28 0.02 0.02
+            roughness 0.22
             metalness 0.0
           }
           geometry Box {
-            size 0.03 0.24 0.11
+            size 0.03 0.28 0.11
           }
         }
       ]
     }
-    # Rear trunk decklip connecting body seamlessly to LED housing
+    # Rear spoiler / tailgate decklip housing the LED warning strip
     Pose {
       translation -1.72 0 0.775
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.74 0.80 0.87
-            roughness 0.34
-            metalness 0.28
+            baseColor 0.90 0.91 0.93
+            roughness 0.24
+            metalness 0.18
           }
           geometry Box {
             size 0.74 1.66 0.09
@@ -2592,7 +2984,7 @@ DEF ROADGUARD_CAR Robot {
       width 640
       height 360
     }
-    # Four wheels (center-to-center track 1.56 m, tyre width 0.22 m)
+    # Four wheels (dual-tone 5-spoke alloys, inner tyre edges strictly +/-0.67 m)
     DEF CAR_WHEEL_FL Pose {
       translation 1.320 0.780 0.330
       children [
@@ -2601,64 +2993,133 @@ DEF ROADGUARD_CAR Robot {
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.08 0.08 0.09
+                baseColor 0.065 0.068 0.075
                 roughness 0.92
                 metalness 0.0
               }
               geometry Cylinder {
                 height 0.220
                 radius 0.330
-                subdivision 20
+                subdivision 22
               }
             }
           ]
         }
-        # Metallic alloy rim
+        # Dark alloy inner barrel
         Pose {
-          translation 0 0.113 0
+          translation 0 0.112 0
           rotation 1 0 0 1.5707963
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.72 0.75 0.79
-                roughness 0.32
-                metalness 0.75
+                baseColor 0.16 0.18 0.21
+                roughness 0.42
+                metalness 0.72
               }
               geometry Cylinder {
-                height 0.020
-                radius 0.191
-                subdivision 16
+                height 0.018
+                radius 0.205
+                subdivision 18
               }
             }
           ]
         }
-        # Cross spokes (make rotation visually evident)
+        # Center hub cap
         Pose {
-          translation 0 0.124 0
+          translation 0 0.128 0
+          rotation 1 0 0 1.5707963
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.25 0.27 0.30
-                roughness 0.45
-                metalness 0.55
+                baseColor 0.30 0.33 0.38
+                roughness 0.30
+                metalness 0.80
+              }
+              geometry Cylinder {
+                height 0.012
+                radius 0.048
+                subdivision 12
+              }
+            }
+          ]
+        }
+        # Dual-tone 5-spoke diamond-cut alloy spokes
+        Pose {
+          translation 0.095 0.124 0.000
+          rotation 0 1 0 -0.0000
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
               }
               geometry Box {
-                size 0.337 0.012 0.055
+                size 0.175 0.012 0.034
               }
             }
           ]
         }
         Pose {
-          translation 0 0.124 0
+          translation 0.029 0.124 0.090
+          rotation 0 1 0 -1.2566
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.25 0.27 0.30
-                roughness 0.45
-                metalness 0.55
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
               }
               geometry Box {
-                size 0.055 0.012 0.337
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.077 0.124 0.056
+          rotation 0 1 0 -2.5133
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.077 0.124 -0.056
+          rotation 0 1 0 -3.7699
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0.029 0.124 -0.090
+          rotation 0 1 0 -5.0265
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
               }
             }
           ]
@@ -2673,64 +3134,133 @@ DEF ROADGUARD_CAR Robot {
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.08 0.08 0.09
+                baseColor 0.065 0.068 0.075
                 roughness 0.92
                 metalness 0.0
               }
               geometry Cylinder {
                 height 0.220
                 radius 0.330
-                subdivision 20
+                subdivision 22
               }
             }
           ]
         }
-        # Metallic alloy rim
+        # Dark alloy inner barrel
         Pose {
-          translation 0 -0.113 0
+          translation 0 -0.112 0
           rotation 1 0 0 1.5707963
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.72 0.75 0.79
-                roughness 0.32
-                metalness 0.75
+                baseColor 0.16 0.18 0.21
+                roughness 0.42
+                metalness 0.72
               }
               geometry Cylinder {
-                height 0.020
-                radius 0.191
-                subdivision 16
+                height 0.018
+                radius 0.205
+                subdivision 18
               }
             }
           ]
         }
-        # Cross spokes (make rotation visually evident)
+        # Center hub cap
         Pose {
-          translation 0 -0.124 0
+          translation 0 -0.128 0
+          rotation 1 0 0 1.5707963
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.25 0.27 0.30
-                roughness 0.45
-                metalness 0.55
+                baseColor 0.30 0.33 0.38
+                roughness 0.30
+                metalness 0.80
+              }
+              geometry Cylinder {
+                height 0.012
+                radius 0.048
+                subdivision 12
+              }
+            }
+          ]
+        }
+        # Dual-tone 5-spoke diamond-cut alloy spokes
+        Pose {
+          translation 0.095 -0.124 0.000
+          rotation 0 1 0 -0.0000
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
               }
               geometry Box {
-                size 0.337 0.012 0.055
+                size 0.175 0.012 0.034
               }
             }
           ]
         }
         Pose {
-          translation 0 -0.124 0
+          translation 0.029 -0.124 0.090
+          rotation 0 1 0 -1.2566
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.25 0.27 0.30
-                roughness 0.45
-                metalness 0.55
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
               }
               geometry Box {
-                size 0.055 0.012 0.337
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.077 -0.124 0.056
+          rotation 0 1 0 -2.5133
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.077 -0.124 -0.056
+          rotation 0 1 0 -3.7699
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0.029 -0.124 -0.090
+          rotation 0 1 0 -5.0265
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
               }
             }
           ]
@@ -2745,64 +3275,133 @@ DEF ROADGUARD_CAR Robot {
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.08 0.08 0.09
+                baseColor 0.065 0.068 0.075
                 roughness 0.92
                 metalness 0.0
               }
               geometry Cylinder {
                 height 0.220
                 radius 0.330
-                subdivision 20
+                subdivision 22
               }
             }
           ]
         }
-        # Metallic alloy rim
+        # Dark alloy inner barrel
         Pose {
-          translation 0 0.113 0
+          translation 0 0.112 0
           rotation 1 0 0 1.5707963
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.72 0.75 0.79
-                roughness 0.32
-                metalness 0.75
+                baseColor 0.16 0.18 0.21
+                roughness 0.42
+                metalness 0.72
               }
               geometry Cylinder {
-                height 0.020
-                radius 0.191
-                subdivision 16
+                height 0.018
+                radius 0.205
+                subdivision 18
               }
             }
           ]
         }
-        # Cross spokes (make rotation visually evident)
+        # Center hub cap
         Pose {
-          translation 0 0.124 0
+          translation 0 0.128 0
+          rotation 1 0 0 1.5707963
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.25 0.27 0.30
-                roughness 0.45
-                metalness 0.55
+                baseColor 0.30 0.33 0.38
+                roughness 0.30
+                metalness 0.80
+              }
+              geometry Cylinder {
+                height 0.012
+                radius 0.048
+                subdivision 12
+              }
+            }
+          ]
+        }
+        # Dual-tone 5-spoke diamond-cut alloy spokes
+        Pose {
+          translation 0.095 0.124 0.000
+          rotation 0 1 0 -0.0000
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
               }
               geometry Box {
-                size 0.337 0.012 0.055
+                size 0.175 0.012 0.034
               }
             }
           ]
         }
         Pose {
-          translation 0 0.124 0
+          translation 0.029 0.124 0.090
+          rotation 0 1 0 -1.2566
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.25 0.27 0.30
-                roughness 0.45
-                metalness 0.55
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
               }
               geometry Box {
-                size 0.055 0.012 0.337
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.077 0.124 0.056
+          rotation 0 1 0 -2.5133
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.077 0.124 -0.056
+          rotation 0 1 0 -3.7699
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0.029 0.124 -0.090
+          rotation 0 1 0 -5.0265
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
               }
             }
           ]
@@ -2817,64 +3416,133 @@ DEF ROADGUARD_CAR Robot {
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.08 0.08 0.09
+                baseColor 0.065 0.068 0.075
                 roughness 0.92
                 metalness 0.0
               }
               geometry Cylinder {
                 height 0.220
                 radius 0.330
-                subdivision 20
+                subdivision 22
               }
             }
           ]
         }
-        # Metallic alloy rim
+        # Dark alloy inner barrel
         Pose {
-          translation 0 -0.113 0
+          translation 0 -0.112 0
           rotation 1 0 0 1.5707963
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.72 0.75 0.79
-                roughness 0.32
-                metalness 0.75
+                baseColor 0.16 0.18 0.21
+                roughness 0.42
+                metalness 0.72
               }
               geometry Cylinder {
-                height 0.020
-                radius 0.191
-                subdivision 16
+                height 0.018
+                radius 0.205
+                subdivision 18
               }
             }
           ]
         }
-        # Cross spokes (make rotation visually evident)
+        # Center hub cap
         Pose {
-          translation 0 -0.124 0
+          translation 0 -0.128 0
+          rotation 1 0 0 1.5707963
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.25 0.27 0.30
-                roughness 0.45
-                metalness 0.55
+                baseColor 0.30 0.33 0.38
+                roughness 0.30
+                metalness 0.80
+              }
+              geometry Cylinder {
+                height 0.012
+                radius 0.048
+                subdivision 12
+              }
+            }
+          ]
+        }
+        # Dual-tone 5-spoke diamond-cut alloy spokes
+        Pose {
+          translation 0.095 -0.124 0.000
+          rotation 0 1 0 -0.0000
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
               }
               geometry Box {
-                size 0.337 0.012 0.055
+                size 0.175 0.012 0.034
               }
             }
           ]
         }
         Pose {
-          translation 0 -0.124 0
+          translation 0.029 -0.124 0.090
+          rotation 0 1 0 -1.2566
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.25 0.27 0.30
-                roughness 0.45
-                metalness 0.55
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
               }
               geometry Box {
-                size 0.055 0.012 0.337
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.077 -0.124 0.056
+          rotation 0 1 0 -2.5133
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.077 -0.124 -0.056
+          rotation 0 1 0 -3.7699
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0.029 -0.124 -0.090
+          rotation 0 1 0 -5.0265
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.78 0.81 0.85
+                roughness 0.26
+                metalness 0.82
+              }
+              geometry Box {
+                size 0.175 0.012 0.034
               }
             }
           ]
@@ -2885,393 +3553,842 @@ DEF ROADGUARD_CAR Robot {
 }
 
 # ---------------------------------------------------------------------------
-# Following motorcycle with rider (moves along y = 0.0, 10.0 m behind car)
+# Indian crimson street commuter motorcycle + rider with articulated lean & steering
 # ---------------------------------------------------------------------------
 DEF FOLLOW_MOTORCYCLE Solid {
   translation 4.000 0 0
   name "follow_motorcycle"
-  description "Following two-wheeler motorcycle and rider"
+  description "Indian commuter motorcycle and rider with LED-triggered steering avoidance"
   children [
-    # Wheels
-    DEF MOTO_WHEEL_F Pose {
-      translation 0.720 0 0.300
+    DEF MOTO_LEAN_GROUP Pose {
+      rotation 1 0 0 0
       children [
+        # Rear wheel (spinning)
+        DEF MOTO_WHEEL_R Pose {
+          translation -0.720 0 0.300
+          children [
+            # Rubber tyre
+            Pose {
+              rotation 1 0 0 1.5707963
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.06 0.062 0.07
+                    roughness 0.90
+                    metalness 0.0
+                  }
+                  geometry Cylinder {
+                    height 0.120
+                    radius 0.300
+                    subdivision 20
+                  }
+                }
+              ]
+            }
+            # Alloy inner rim + disc brake
+            Pose {
+              rotation 1 0 0 1.5707963
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.16 0.17 0.20
+                    roughness 0.42
+                    metalness 0.65
+                  }
+                  geometry Cylinder {
+                    height 0.130
+                    radius 0.186
+                    subdivision 16
+                  }
+                }
+              ]
+            }
+            Pose {
+              translation 0 -0.072 0
+              rotation 1 0 0 1.5707963
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.70 0.72 0.76
+                    roughness 0.28
+                    metalness 0.85
+                  }
+                  geometry Cylinder {
+                    height 0.008
+                    radius 0.135
+                    subdivision 16
+                  }
+                }
+              ]
+            }
         Pose {
-          rotation 1 0 0 1.5707963
+          rotation 0 1 0 0.0000
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.07 0.07 0.08
+                baseColor 0.62 0.66 0.72
+                roughness 0.34
+                metalness 0.72
+              }
+              geometry Box {
+                size 0.345 0.138 0.028
+              }
+            }
+          ]
+        }
+        Pose {
+          rotation 0 1 0 1.0472
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.62 0.66 0.72
+                roughness 0.34
+                metalness 0.72
+              }
+              geometry Box {
+                size 0.345 0.138 0.028
+              }
+            }
+          ]
+        }
+        Pose {
+          rotation 0 1 0 2.0944
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.62 0.66 0.72
+                roughness 0.34
+                metalness 0.72
+              }
+              geometry Box {
+                size 0.345 0.138 0.028
+              }
+            }
+          ]
+        }
+          ]
+        }
+        # Articulated steering fork assembly (handlebars, mirrors, cowl, forks, fender & front wheel)
+        DEF MOTO_STEER_FORK Pose {
+          translation 0.440 0 0.960
+          rotation 0 0 1 0
+          children [
+            # Front wheel (spinning, bottom rests at z = 0.000)
+        DEF MOTO_WHEEL_F Pose {
+          translation 0.280 0 -0.660
+          children [
+            # Rubber tyre
+            Pose {
+              rotation 1 0 0 1.5707963
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.06 0.062 0.07
+                    roughness 0.90
+                    metalness 0.0
+                  }
+                  geometry Cylinder {
+                    height 0.120
+                    radius 0.300
+                    subdivision 20
+                  }
+                }
+              ]
+            }
+            # Alloy inner rim + disc brake
+            Pose {
+              rotation 1 0 0 1.5707963
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.16 0.17 0.20
+                    roughness 0.42
+                    metalness 0.65
+                  }
+                  geometry Cylinder {
+                    height 0.130
+                    radius 0.186
+                    subdivision 16
+                  }
+                }
+              ]
+            }
+            Pose {
+              translation 0 -0.072 0
+              rotation 1 0 0 1.5707963
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.70 0.72 0.76
+                    roughness 0.28
+                    metalness 0.85
+                  }
+                  geometry Cylinder {
+                    height 0.008
+                    radius 0.135
+                    subdivision 16
+                  }
+                }
+              ]
+            }
+        Pose {
+          rotation 0 1 0 0.0000
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.62 0.66 0.72
+                roughness 0.34
+                metalness 0.72
+              }
+              geometry Box {
+                size 0.345 0.138 0.028
+              }
+            }
+          ]
+        }
+        Pose {
+          rotation 0 1 0 1.0472
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.62 0.66 0.72
+                roughness 0.34
+                metalness 0.72
+              }
+              geometry Box {
+                size 0.345 0.138 0.028
+              }
+            }
+          ]
+        }
+        Pose {
+          rotation 0 1 0 2.0944
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.62 0.66 0.72
+                roughness 0.34
+                metalness 0.72
+              }
+              geometry Box {
+                size 0.345 0.138 0.028
+              }
+            }
+          ]
+        }
+          ]
+        }
+            # Front mudguard / fender
+            Pose {
+              translation 0.260 0 -0.320
+              rotation 0 1 0 0.25
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.72 0.08 0.09
+                    roughness 0.24
+                    metalness 0.28
+                  }
+                  geometry Box {
+                    size 0.34 0.14 0.045
+                  }
+                }
+              ]
+            }
+            # Telescopic chrome front fork legs
+            Pose {
+              translation 0.14 0.085 -0.32
+              rotation 0 1 0 -0.38
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.70 0.73 0.77
+                    roughness 0.25
+                    metalness 0.85
+                  }
+                  geometry Cylinder {
+                    height 0.74
+                    radius 0.026
+                    subdivision 10
+                  }
+                }
+              ]
+            }
+            Pose {
+              translation 0.14 -0.085 -0.32
+              rotation 0 1 0 -0.38
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.70 0.73 0.77
+                    roughness 0.25
+                    metalness 0.85
+                  }
+                  geometry Cylinder {
+                    height 0.74
+                    radius 0.026
+                    subdivision 10
+                  }
+                }
+              ]
+            }
+            # Sporty street-fighter headlight cowl + LED DRL
+            Pose {
+              translation 0.16 0 -0.06
+              rotation 0 1 0 0.20
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.12 0.13 0.15
+                    roughness 0.35
+                    metalness 0.22
+                  }
+                  geometry Box {
+                    size 0.18 0.22 0.24
+                  }
+                }
+              ]
+            }
+            Pose {
+              translation 0.245 0 -0.08
+              rotation 0 1 0 1.5707963
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.98 0.98 0.92
+                    emissiveColor 0.95 0.93 0.82
+                    emissiveIntensity 1.6
+                    roughness 0.15
+                    metalness 0.0
+                  }
+                  geometry Cylinder {
+                    height 0.04
+                    radius 0.088
+                    subdivision 12
+                  }
+                }
+              ]
+            }
+            # Digital instrument cluster
+            Pose {
+              translation 0.08 0 0.08
+              rotation 0 1 0 -0.45
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.08 0.14 0.22
+                    emissiveColor 0.10 0.28 0.42
+                    roughness 0.20
+                    metalness 0.15
+                  }
+                  geometry Box {
+                    size 0.05 0.14 0.08
+                  }
+                }
+              ]
+            }
+            # Handlebars + grips
+            Pose {
+              translation 0.0 0 0.03
+              rotation 1 0 0 1.5707963
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.12 0.13 0.15
+                    roughness 0.48
+                    metalness 0.50
+                  }
+                  geometry Cylinder {
+                    height 0.76
+                    radius 0.020
+                    subdivision 10
+                  }
+                }
+              ]
+            }
+            # Rear-view mirrors (left & right)
+            Pose {
+              translation 0.02 0.34 0.14
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.12 0.13 0.15
+                    roughness 0.40
+                    metalness 0.30
+                  }
+                  geometry Cylinder {
+                    height 0.20
+                    radius 0.010
+                    subdivision 8
+                  }
+                }
+              ]
+            }
+            Pose {
+              translation 0.02 -0.34 0.14
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.12 0.13 0.15
+                    roughness 0.40
+                    metalness 0.30
+                  }
+                  geometry Cylinder {
+                    height 0.20
+                    radius 0.010
+                    subdivision 8
+                  }
+                }
+              ]
+            }
+            Pose {
+              translation 0.02 0.38 0.24
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.10 0.11 0.13
+                    roughness 0.35
+                    metalness 0.25
+                  }
+                  geometry Box {
+                    size 0.04 0.13 0.075
+                  }
+                }
+              ]
+            }
+            Pose {
+              translation 0.02 -0.38 0.24
+              children [
+                Shape {
+                  appearance PBRAppearance {
+                    baseColor 0.10 0.11 0.13
+                    roughness 0.35
+                    metalness 0.25
+                  }
+                  geometry Box {
+                    size 0.04 0.13 0.075
+                  }
+                }
+              ]
+            }
+          ]
+        }
+        # Engine block, chassis frame & crankcase
+        Pose {
+          translation -0.04 0 0.46
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.15 0.16 0.19
+                roughness 0.52
+                metalness 0.58
+              }
+              geometry Box {
+                size 0.88 0.28 0.34
+              }
+            }
+          ]
+        }
+        # Right-side upswept exhaust muffler with chrome heat shield
+        Pose {
+          translation -0.52 -0.19 0.42
+          rotation 0 1 0 -0.18
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.12 0.13 0.15
+                roughness 0.40
+                metalness 0.65
+              }
+              geometry Box {
+                size 0.62 0.095 0.11
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.82 -0.19 0.47
+          rotation 0 1 0 1.39
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.82 0.84 0.87
+                roughness 0.22
+                metalness 0.90
+              }
+              geometry Cylinder {
+                height 0.10
+                radius 0.042
+                subdivision 10
+              }
+            }
+          ]
+        }
+        # Iconic Indian left-side saree guard (black steel frame by rear wheel)
+        Pose {
+          translation -0.66 0.145 0.48
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.09 0.10 0.11
+                roughness 0.55
+                metalness 0.45
+              }
+              geometry Box {
+                size 0.36 0.02 0.24
+              }
+            }
+          ]
+        }
+        # Sculpted crimson-red fuel tank & silver tank shrouds
+        Pose {
+          translation 0.20 0 0.80
+          rotation 0 1 0 -0.14
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.72 0.08 0.09
+                roughness 0.22
+                metalness 0.32
+              }
+              geometry Box {
+                size 0.58 0.36 0.28
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0.34 0.19 0.74
+          rotation 0 1 0 -0.25
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.85 0.87 0.90
+                roughness 0.28
+                metalness 0.45
+              }
+              geometry Box {
+                size 0.32 0.025 0.16
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0.34 -0.19 0.74
+          rotation 0 1 0 -0.25
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.85 0.87 0.90
+                roughness 0.28
+                metalness 0.45
+              }
+              geometry Box {
+                size 0.32 0.025 0.16
+              }
+            }
+          ]
+        }
+        # Split stepped seat & crimson tail cowl + grab rail
+        Pose {
+          translation -0.28 0 0.72
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.10 0.10 0.12
+                roughness 0.82
+                metalness 0.0
+              }
+              geometry Box {
+                size 0.46 0.27 0.12
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.60 0 0.79
+          rotation 0 1 0 0.10
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.10 0.10 0.12
+                roughness 0.82
+                metalness 0.0
+              }
+              geometry Box {
+                size 0.32 0.23 0.11
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.64 0 0.74
+          rotation 0 1 0 0.18
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.72 0.08 0.09
+                roughness 0.24
+                metalness 0.30
+              }
+              geometry Box {
+                size 0.36 0.26 0.09
+              }
+            }
+          ]
+        }
+        # Rear mudguard + white Indian number plate + tail light + amber indicators
+        Pose {
+          translation -0.92 0 0.62
+          rotation 0 1 0 -0.45
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.10 0.11 0.12
+                roughness 0.72
+                metalness 0.10
+              }
+              geometry Box {
+                size 0.06 0.18 0.30
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.99 0 0.56
+          rotation 0 1 0 -0.30
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.94 0.95 0.96
+                roughness 0.45
+                metalness 0.05
+              }
+              geometry Box {
+                size 0.018 0.20 0.10
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.82 0 0.78
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.82 0.06 0.06
+                emissiveColor 0.65 0.04 0.04
+                emissiveIntensity 1.4
+                roughness 0.22
+                metalness 0.0
+              }
+              geometry Box {
+                size 0.05 0.18 0.075
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.86 0.17 0.70
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.92 0.54 0.05
+                roughness 0.30
+                metalness 0.0
+              }
+              geometry Box {
+                size 0.04 0.07 0.04
+              }
+            }
+          ]
+        }
+        Pose {
+          translation -0.86 -0.17 0.70
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.92 0.54 0.05
+                roughness 0.30
+                metalness 0.0
+              }
+              geometry Box {
+                size 0.04 0.07 0.04
+              }
+            }
+          ]
+        }
+        # Seated rider (high-visibility safety jacket, backpack, dark jeans, full-face helmet)
+        Pose {
+          translation -0.14 0 1.07
+          rotation 0 1 0 0.24
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.16 0.20 0.26
+                roughness 0.85
+                metalness 0.0
+              }
+              geometry Box {
+                size 0.27 0.38 0.48
+              }
+            }
+          ]
+        }
+        # High-visibility lime-green reflective vest bands across back/shoulders
+        Pose {
+          translation -0.285 0 1.11
+          rotation 0 1 0 0.24
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.76 0.92 0.12
+                emissiveColor 0.16 0.22 0.02
+                roughness 0.40
+                metalness 0.0
+              }
+              geometry Box {
+                size 0.032 0.32 0.13
+              }
+            }
+          ]
+        }
+        # Compact commuter backpack
+        Pose {
+          translation -0.34 0 1.08
+          rotation 0 1 0 0.24
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.12 0.14 0.17
+                roughness 0.88
+                metalness 0.0
+              }
+              geometry Box {
+                size 0.14 0.28 0.36
+              }
+            }
+          ]
+        }
+        # Rider arms gripping handlebars
+        Pose {
+          translation 0.18 0.23 1.07
+          rotation 0 1 0 1.25
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.16 0.20 0.26
+                roughness 0.85
+                metalness 0.0
+              }
+              geometry Cylinder {
+                height 0.48
+                radius 0.056
+                subdivision 8
+              }
+            }
+          ]
+        }
+        Pose {
+          translation 0.18 -0.23 1.07
+          rotation 0 1 0 1.25
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.16 0.20 0.26
+                roughness 0.85
+                metalness 0.0
+              }
+              geometry Cylinder {
+                height 0.48
+                radius 0.056
+                subdivision 8
+              }
+            }
+          ]
+        }
+        # Rider legs & boots
+        Pose {
+          translation -0.02 0.18 0.62
+          rotation 0 1 0 -0.40
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.14 0.17 0.24
                 roughness 0.90
                 metalness 0.0
               }
               geometry Cylinder {
-                height 0.120
-                radius 0.300
-                subdivision 18
+                height 0.56
+                radius 0.076
+                subdivision 8
               }
             }
           ]
         }
         Pose {
-          rotation 1 0 0 1.5707963
+          translation -0.02 -0.18 0.62
+          rotation 0 1 0 -0.40
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.68 0.71 0.75
-                roughness 0.35
-                metalness 0.70
-              }
-              geometry Cylinder {
-                height 0.132
-                radius 0.180
-                subdivision 14
-              }
-            }
-          ]
-        }
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.24 0.26 0.28
-            roughness 0.50
-            metalness 0.45
-          }
-          geometry Box {
-            size 0.318 0.142 0.045
-          }
-        }
-      ]
-    }
-    DEF MOTO_WHEEL_R Pose {
-      translation -0.720 0 0.300
-      children [
-        Pose {
-          rotation 1 0 0 1.5707963
-          children [
-            Shape {
-              appearance PBRAppearance {
-                baseColor 0.07 0.07 0.08
+                baseColor 0.14 0.17 0.24
                 roughness 0.90
                 metalness 0.0
               }
               geometry Cylinder {
-                height 0.120
-                radius 0.300
-                subdivision 18
+                height 0.56
+                radius 0.076
+                subdivision 8
+              }
+            }
+          ]
+        }
+        # Full-face helmet + tinted visor + subtle crimson racing stripe
+        Pose {
+          translation -0.06 0 1.44
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.92 0.93 0.95
+                roughness 0.20
+                metalness 0.12
+              }
+              geometry Sphere {
+                radius 0.148
+                subdivision 2
               }
             }
           ]
         }
         Pose {
-          rotation 1 0 0 1.5707963
+          translation -0.06 0 1.50
           children [
             Shape {
               appearance PBRAppearance {
-                baseColor 0.68 0.71 0.75
-                roughness 0.35
-                metalness 0.70
+                baseColor 0.72 0.08 0.09
+                roughness 0.24
+                metalness 0.25
               }
-              geometry Cylinder {
-                height 0.132
-                radius 0.180
-                subdivision 14
+              geometry Box {
+                size 0.24 0.055 0.095
               }
             }
           ]
         }
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.24 0.26 0.28
-            roughness 0.50
-            metalness 0.45
-          }
-          geometry Box {
-            size 0.318 0.142 0.045
-          }
-        }
-      ]
-    }
-    # Engine & lower frame
-    Pose {
-      translation -0.05 0 0.48
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.16 0.17 0.20
-            roughness 0.55
-            metalness 0.55
-          }
-          geometry Box {
-            size 0.86 0.26 0.34
-          }
-        }
-      ]
-    }
-    # Fuel tank / fairing (cobalt blue accent)
-    Pose {
-      translation 0.22 0 0.78
-      rotation 0 1 0 -0.14
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.10 0.38 0.76
-            roughness 0.30
-            metalness 0.35
-          }
-          geometry Box {
-            size 0.54 0.32 0.26
-          }
-        }
-      ]
-    }
-    # Seat & tail section
-    Pose {
-      translation -0.34 0 0.74
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.11 0.11 0.12
-            roughness 0.82
-            metalness 0.0
-          }
-          geometry Box {
-            size 0.64 0.26 0.14
-          }
-        }
-      ]
-    }
-    # Rear tail light
-    Pose {
-      translation -0.74 0 0.78
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.75 0.08 0.08
-            emissiveColor 0.55 0.04 0.04
-            roughness 0.25
-            metalness 0.0
-          }
-          geometry Box {
-            size 0.06 0.16 0.08
-          }
-        }
-      ]
-    }
-    # Front fork legs (angled down toward front axle)
-    Pose {
-      translation 0.58 0.08 0.64
-      rotation 0 1 0 -0.38
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.62 0.65 0.68
-            roughness 0.30
-            metalness 0.80
-          }
-          geometry Cylinder {
-            height 0.74
-            radius 0.025
-            subdivision 8
-          }
-        }
-      ]
-    }
-    Pose {
-      translation 0.58 -0.08 0.64
-      rotation 0 1 0 -0.38
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.62 0.65 0.68
-            roughness 0.30
-            metalness 0.80
-          }
-          geometry Cylinder {
-            height 0.74
-            radius 0.025
-            subdivision 8
-          }
-        }
-      ]
-    }
-    # Handlebars
-    Pose {
-      translation 0.44 0 0.99
-      rotation 1 0 0 1.5707963
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.12 0.13 0.14
-            roughness 0.55
-            metalness 0.40
-          }
-          geometry Cylinder {
-            height 0.72
-            radius 0.022
-            subdivision 8
-          }
-        }
-      ]
-    }
-    # Front headlight
-    Pose {
-      translation 0.62 0 0.89
-      rotation 0 1 0 1.5707963
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.98 0.98 0.90
-            emissiveColor 0.95 0.92 0.78
-            emissiveIntensity 1.4
-            roughness 0.18
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.08
-            radius 0.095
-            subdivision 12
-          }
-        }
-      ]
-    }
-    # Seated rider torso (high-visibility safety jacket accent)
-    Pose {
-      translation -0.14 0 1.07
-      rotation 0 1 0 0.24
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.18 0.22 0.28
-            roughness 0.85
-            metalness 0.0
-          }
-          geometry Box {
-            size 0.26 0.36 0.48
-          }
-        }
-      ]
-    }
-    # Reflective back strip on rider jacket
-    Pose {
-      translation -0.28 0 1.12
-      rotation 0 1 0 0.24
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.72 0.88 0.16
-            roughness 0.45
-            metalness 0.0
-          }
-          geometry Box {
-            size 0.03 0.28 0.09
-          }
-        }
-      ]
-    }
-    # Rider arms reaching handlebars
-    Pose {
-      translation 0.18 0.22 1.07
-      rotation 0 1 0 1.25
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.18 0.22 0.28
-            roughness 0.85
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.48
-            radius 0.055
-            subdivision 8
-          }
-        }
-      ]
-    }
-    Pose {
-      translation 0.18 -0.22 1.07
-      rotation 0 1 0 1.25
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.18 0.22 0.28
-            roughness 0.85
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.48
-            radius 0.055
-            subdivision 8
-          }
-        }
-      ]
-    }
-    # Rider legs
-    Pose {
-      translation -0.02 0.17 0.62
-      rotation 0 1 0 -0.42
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.15 0.18 0.24
-            roughness 0.90
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.56
-            radius 0.075
-            subdivision 8
-          }
-        }
-      ]
-    }
-    Pose {
-      translation -0.02 -0.17 0.62
-      rotation 0 1 0 -0.42
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.15 0.18 0.24
-            roughness 0.90
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.56
-            radius 0.075
-            subdivision 8
-          }
-        }
-      ]
-    }
-    # Rider helmet
-    Pose {
-      translation -0.06 0 1.44
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.90 0.92 0.94
-            roughness 0.22
-            metalness 0.10
-          }
-          geometry Sphere {
-            radius 0.145
-            subdivision 2
-          }
-        }
-      ]
-    }
-    # Helmet visor
-    Pose {
-      translation 0.06 0 1.44
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.08 0.10 0.14
-            roughness 0.10
-            metalness 0.30
-          }
-          geometry Box {
-            size 0.09 0.19 0.08
-          }
+        Pose {
+          translation 0.065 0 1.44
+          children [
+            Shape {
+              appearance PBRAppearance {
+                baseColor 0.06 0.08 0.12
+                roughness 0.08
+                metalness 0.35
+              }
+              geometry Box {
+                size 0.09 0.195 0.085
+              }
+            }
+          ]
         }
       ]
     }

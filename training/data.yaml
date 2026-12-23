@@ -1,0 +1,6 @@
+path: C:/Users/Joshua Rubert R/Projects/RoadGuard AI/training/dataset
+train: images/train
+val: images/val
+nc: 1
+names:
+  0: pothole

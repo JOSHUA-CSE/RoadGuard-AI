@@ -1,15 +1,25 @@
-# Python cache
+# Python cache & virtual environments
 __pycache__/
 *.py[cod]
 *$py.class
 .venv/
+.venv*/
 venv/
 
 # Optional local diagnostic exports
 controllers/roadguard_controller/diagnostics/
 
-# Webots user/editor temp files
+# Training artifacts, datasets, caches & raw checkpoints (exported ONNX model IS tracked)
+runs/
+training/runs/
+training/dataset/
+training/*.cache
+training/*.pt
+*.pt
+
+# Webots local editor/thumbnail files
 worlds/.*.wbproj
+worlds/.*.jpg
 worlds/.tmp*
 *.log
 

@@ -36,6 +36,11 @@ try:
 except ImportError:
     cv2 = None  # type: ignore[assignment]
 
+try:
+    import onnxruntime as ort
+except ImportError:
+    ort = None  # type: ignore[assignment]
+
 
 # ---------------------------------------------------------------------------
 # Scenario & vehicle geometry constants (must match worlds/roadguard.wbt)
@@ -69,8 +74,17 @@ LED_PITCH_M = 0.150
 LED_STATE_OFF = 0
 LED_STATE_AMBER = 1
 LED_STATE_RED = 2
-WIDE_HAZARD_THRESHOLD_M = 0.68  # >= 0.68 m wide triggers Red instead of Amber
-LED_SAFETY_PAD_M = 0.00         # Exact lateral interval mapping across 0.15 m segments
+WIDE_DIAMETER_THRESHOLD_M = 0.84  # >= 0.84 m equiv diameter triggers Red instead of Amber
+WIDE_HAZARD_THRESHOLD_M = 0.68    # Legacy alias kept for display/backwards compatibility
+LED_SAFETY_PAD_M = 0.00           # Exact lateral interval mapping across 0.15 m segments
+
+# YOLO26n ONNX inference defaults (override detector via ROADGUARD_DETECTOR=opencv|yolo26n)
+DEFAULT_DETECTOR_MODE = "yolo26n"
+YOLO_MODEL_PATH = Path(__file__).resolve().parent / "models" / "pothole_yolo26n.onnx"
+YOLO_INPUT_SIZE = 640
+YOLO_CONF_DETECTED = 0.45         # Confirmed pothole detection threshold
+YOLO_CONF_LOW = 0.28              # Display-only low-confidence threshold
+YOLO_IOU_THRESH = 0.45            # NMS IoU threshold
 
 # Detection ROI in car-local road coordinates (calibrated, pothole-agnostic)
 ROI_Y_HALF_M = 1.60            # Stay safely inside white/yellow lane boundaries
@@ -85,6 +99,14 @@ MATCH_LONG_TOL_M = 1.35        # Longitudinal association gate [m]
 MATCH_LAT_TOL_M = 0.55         # Lateral association gate [m]
 CONF_DETECTED = 0.55           # Minimum confidence for status == "DETECTED"
 CONF_LOW = 0.35                # Minimum confidence for status == "LOW_CONF"
+
+# Motorcycle rider reactive avoidance (driven ONLY by live rear LED states, no ground truth)
+RIDER_REACTION_DELAY_S = 0.55     # Perception-reaction delay after LED illuminates [s]
+RIDER_AVOID_OFFSET_M = 0.98       # Target lateral lane offset away from glowing LEDs [m]
+RIDER_MAX_LAT_SPEED_MPS = 1.15    # Smooth lane-shift lateral speed [m/s]
+RIDER_MAX_LAT_ACCEL_MPS2 = 2.40   # Smooth steering acceleration cap [m/s^2]
+RIDER_MAX_LEAN_RAD = 0.24         # Max bike roll lean into turn (~13.8 deg)
+RIDER_MAX_STEER_RAD = 0.34        # Max visible handlebar/fork steering angle (~19.5 deg)
 
 # Ground-truth node DEFs used *exclusively* in optional diagnostic audit logs
 DIAGNOSTIC_POTHOLE_DEFS = ("POTHOLE_1", "POTHOLE_2")
@@ -102,12 +124,14 @@ class Detection:
     """Single camera-frame pothole detection result."""
 
     status: str                  # "DETECTED", "LOW_CONF", or "NONE"
-    confidence: float            # [0.0, 1.0] computed strictly from image features
+    confidence: float            # [0.0, 1.0] model or image-feature confidence
     bbox: Tuple[int, int, int, int]  # (x, y, w, h) in pixels
     centroid_px: Tuple[float, float]
-    d_ahead_m: float             # Estimated distance ahead of car front bumper [m]
+    d_ahead_m: float             # Estimated longitudinal distance ahead of car bumper [m]
     y_center_m: float            # Lateral offset (+ left, - right) [m]
     width_m: float               # Estimated physical lateral width [m]
+    length_m: float              # Estimated physical longitudinal length [m]
+    diameter_m: float            # Equivalent circular diameter sqrt(width * length) [m]
     area_px: float
     contrast_ratio: float
     solidity: float
@@ -122,6 +146,8 @@ class TrackedHazard:
     s_est: float                 # Estimated longitudinal world X [m] from odometry
     y_est: float                 # Filtered lateral offset [m] (+ left, - right)
     width_est: float             # Filtered lateral width [m]
+    length_est: float            # Filtered longitudinal length [m]
+    diameter_est: float          # Filtered equivalent diameter [m]
     confidence: float
     hits: int
     last_seen_t: float
@@ -236,8 +262,8 @@ class CameraCalibration:
 
     def estimate_hazard_metrics(
         self, bbox: Tuple[int, int, int, int]
-    ) -> Optional[Tuple[float, float, float]]:
-        """Convert pixel bbox (x, y, w, h) into (d_ahead_m, y_center_m, width_m)."""
+    ) -> Optional[Tuple[float, float, float, float, float]]:
+        """Convert pixel bbox (x, y, w, h) into (d_ahead_m, y_center_m, width_m, length_m, diameter_m)."""
         bx, by, bw, bh = bbox
         # Sample slightly below bbox midline to compensate for flat-patch foreshortening
         v_eval = by + 0.55 * bh
@@ -254,7 +280,18 @@ class CameraCalibration:
         d_ahead_m = p_center[0] - self.car_front_x
         y_center_m = 0.5 * (p_left[1] + p_right[1])
         width_m = abs(p_left[1] - p_right[1])
-        return (d_ahead_m, y_center_m, width_m)
+
+        # Longitudinal length from bottom edge (near) to top edge (far), clamped for horizon stability
+        p_near = self.pixel_to_ground(u_center, float(by + bh))
+        p_far = self.pixel_to_ground(u_center, float(by))
+        if p_near is not None and p_far is not None:
+            raw_len = abs(p_far[0] - p_near[0])
+            length_m = min(raw_len, max(width_m * 2.2, 1.8))
+        else:
+            length_m = width_m
+
+        diameter_m = math.sqrt(max(width_m * length_m, 1e-6))
+        return (d_ahead_m, y_center_m, width_m, length_m, diameter_m)
 
 
 # ---------------------------------------------------------------------------
@@ -375,7 +412,7 @@ class OpenCVPotholeDetector:
             metrics = self.cal.estimate_hazard_metrics((bx, by, bw, bh))
             if metrics is None:
                 continue
-            d_ahead_m, y_center_m, width_m = metrics
+            d_ahead_m, y_center_m, width_m, length_m, diameter_m = metrics
 
             if not (ROI_D_AHEAD_MIN_M - 0.3 <= d_ahead_m <= ROI_D_AHEAD_MAX_M + 0.5):
                 continue
@@ -421,6 +458,8 @@ class OpenCVPotholeDetector:
                     d_ahead_m=d_ahead_m,
                     y_center_m=y_center_m,
                     width_m=width_m,
+                    length_m=length_m,
+                    diameter_m=diameter_m,
                     area_px=area,
                     contrast_ratio=contrast_ratio,
                     solidity=solidity,
@@ -436,6 +475,189 @@ class OpenCVPotholeDetector:
             "contours": float(len(contours)),
         }
         return detections, bgr, mask, stats
+
+
+# ---------------------------------------------------------------------------
+# YOLO26n ONNX pothole detector (trained on synthetic Indian road imagery)
+# ---------------------------------------------------------------------------
+class YOLO26ONNXPotholeDetector:
+    """Detect potholes using the trained YOLO26n ONNX model on CPU via onnxruntime.
+
+    Estimates physical position (d_ahead_m, y_center_m) and diameter (width_m, length_m,
+    diameter_m) by projecting predicted 2D bounding boxes through CameraCalibration.
+    """
+
+    def __init__(
+        self,
+        calibration: CameraCalibration,
+        model_path: Path = YOLO_MODEL_PATH,
+        input_size: int = YOLO_INPUT_SIZE,
+        conf_detected: float = YOLO_CONF_DETECTED,
+        conf_low: float = YOLO_CONF_LOW,
+        iou_thresh: float = YOLO_IOU_THRESH,
+    ) -> None:
+        if cv2 is None or np is None:
+            raise RuntimeError(
+                "OpenCV (cv2) and NumPy are required. "
+                "Install with: pip install -r controllers/roadguard_controller/requirements.txt"
+            )
+        if ort is None:
+            raise RuntimeError(
+                "onnxruntime is required for YOLO26n inference. "
+                "Install with: pip install -r controllers/roadguard_controller/requirements.txt"
+            )
+        if not Path(model_path).is_file():
+            raise FileNotFoundError(
+                f"YOLO26n ONNX model not found at {model_path}. "
+                "Run training/train_yolo26n.py or set ROADGUARD_DETECTOR=opencv."
+            )
+
+        self.cal = calibration
+        self.model_path = Path(model_path)
+        self.input_size = input_size
+        self.conf_detected = conf_detected
+        self.conf_low = conf_low
+        self.iou_thresh = iou_thresh
+
+        self.session = ort.InferenceSession(
+            str(self.model_path), providers=["CPUExecutionProvider"]
+        )
+        self.input_name = self.session.get_inputs()[0].name
+
+    def _letterbox(self, bgr: "np.ndarray") -> Tuple["np.ndarray", float, float, float]:
+        """Resize keeping aspect ratio and pad to square `input_size` with gray 114."""
+        h, w = bgr.shape[:2]
+        scale = min(self.input_size / float(w), self.input_size / float(h))
+        new_w = int(round(w * scale))
+        new_h = int(round(h * scale))
+        resized = cv2.resize(bgr, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
+        pad_x = (self.input_size - new_w) * 0.5
+        pad_y = (self.input_size - new_h) * 0.5
+        top, bottom = int(round(pad_y - 0.1)), int(round(pad_y + 0.1))
+        left, right = int(round(pad_x - 0.1)), int(round(pad_x + 0.1))
+        padded = cv2.copyMakeBorder(
+            resized, top, bottom, left, right, cv2.BORDER_CONSTANT, value=(114, 114, 114)
+        )
+        if padded.shape[0] != self.input_size or padded.shape[1] != self.input_size:
+            padded = cv2.resize(padded, (self.input_size, self.input_size))
+        return padded, scale, float(left), float(top)
+
+    def _parse_outputs(
+        self, raw_out: "np.ndarray", scale: float, pad_x: float, pad_y: float
+    ) -> List[Tuple[Tuple[int, int, int, int], float]]:
+        """Parse YOLO26 ONNX outputs: either (1, 5, 8400) or end-to-end (1, N, 6)."""
+        out = np.squeeze(raw_out, axis=0)
+        candidates: List[Tuple[Tuple[int, int, int, int], float]] = []
+
+        if out.ndim == 2 and out.shape[1] == 6:
+            # End-to-end NMS-free format: [x1, y1, x2, y2, score, class_id]
+            for x1, y1, x2, y2, score, _cls in out:
+                sc = float(score)
+                if sc < self.conf_low:
+                    continue
+                bx1 = int(round(max(0.0, min(self.cal.width - 1.0, (x1 - pad_x) / scale))))
+                by1 = int(round(max(0.0, min(self.cal.height - 1.0, (y1 - pad_y) / scale))))
+                bx2 = int(round(max(0.0, min(self.cal.width - 1.0, (x2 - pad_x) / scale))))
+                by2 = int(round(max(0.0, min(self.cal.height - 1.0, (y2 - pad_y) / scale))))
+                if (bx2 - bx1) >= 6 and (by2 - by1) >= 3:
+                    candidates.append(((bx1, by1, bx2 - bx1, by2 - by1), sc))
+            return candidates
+
+        # Standard single-class head: (5, 8400) -> (8400, 5) of [cx, cy, w, h, score]
+        if out.ndim == 2 and out.shape[0] < out.shape[1]:
+            out = out.T
+        if out.ndim != 2 or out.shape[1] < 5:
+            return candidates
+
+        scores = out[:, 4]
+        keep = scores >= self.conf_low
+        if not np.any(keep):
+            return candidates
+
+        boxes_xywh: List[List[int]] = []
+        confs: List[float] = []
+        for row in out[keep]:
+            cx, cy, bw, bh, sc = float(row[0]), float(row[1]), float(row[2]), float(row[3]), float(row[4])
+            x1 = (cx - bw * 0.5 - pad_x) / scale
+            y1 = (cy - bh * 0.5 - pad_y) / scale
+            x2 = (cx + bw * 0.5 - pad_x) / scale
+            y2 = (cy + bh * 0.5 - pad_y) / scale
+            bx1 = int(round(max(0.0, min(self.cal.width - 1.0, x1))))
+            by1 = int(round(max(0.0, min(self.cal.height - 1.0, y1))))
+            bx2 = int(round(max(0.0, min(self.cal.width - 1.0, x2))))
+            by2 = int(round(max(0.0, min(self.cal.height - 1.0, y2))))
+            if (bx2 - bx1) >= 6 and (by2 - by1) >= 3:
+                boxes_xywh.append([bx1, by1, bx2 - bx1, by2 - by1])
+                confs.append(sc)
+
+        if not boxes_xywh:
+            return candidates
+
+        idxs = cv2.dnn.NMSBoxes(boxes_xywh, confs, self.conf_low, self.iou_thresh)
+        if len(idxs) > 0:
+            for idx in np.array(idxs).reshape(-1):
+                b = boxes_xywh[int(idx)]
+                candidates.append(((b[0], b[1], b[2], b[3]), confs[int(idx)]))
+        return candidates
+
+    def detect(
+        self, raw_bgra: bytes
+    ) -> Tuple[List[Detection], "np.ndarray", "np.ndarray", Dict[str, float]]:
+        """Run YOLO26n ONNX detection on a raw Webots Camera BGRA image buffer."""
+        frame_bgra = np.frombuffer(raw_bgra, dtype=np.uint8).reshape(
+            (self.cal.height, self.cal.width, 4)
+        )
+        bgr = frame_bgra[:, :, :3].copy()
+
+        padded, scale, pad_x, pad_y = self._letterbox(bgr)
+        rgb = cv2.cvtColor(padded, cv2.COLOR_BGR2RGB)
+        blob = (rgb.astype(np.float32) / 255.0).transpose(2, 0, 1)[None, ...]
+
+        outputs = self.session.run(None, {self.input_name: blob})
+        raw_dets = self._parse_outputs(outputs[0], scale, pad_x, pad_y)
+
+        detections: List[Detection] = []
+        for (bx, by, bw, bh), score in raw_dets:
+            metrics = self.cal.estimate_hazard_metrics((bx, by, bw, bh))
+            if metrics is None:
+                continue
+            d_ahead_m, y_center_m, width_m, length_m, diameter_m = metrics
+
+            if not (ROI_D_AHEAD_MIN_M - 0.3 <= d_ahead_m <= ROI_D_AHEAD_MAX_M + 1.5):
+                continue
+            if width_m < 0.14 or width_m > 1.65:
+                continue
+            if abs(y_center_m) > ROI_Y_HALF_M:
+                continue
+
+            status = "DETECTED" if score >= self.conf_detected else "LOW_CONF"
+            detections.append(
+                Detection(
+                    status=status,
+                    confidence=score,
+                    bbox=(bx, by, bw, bh),
+                    centroid_px=(bx + 0.5 * bw, by + 0.5 * bh),
+                    d_ahead_m=d_ahead_m,
+                    y_center_m=y_center_m,
+                    width_m=width_m,
+                    length_m=length_m,
+                    diameter_m=diameter_m,
+                    area_px=float(bw * bh),
+                    contrast_ratio=0.0,
+                    solidity=1.0,
+                    underbody_corridor=(abs(y_center_m) < (TYRE_INNER_Y + 0.15)),
+                )
+            )
+
+        detections.sort(key=lambda d: (d.confidence, d.area_px), reverse=True)
+        empty_mask = np.zeros((self.cal.height, self.cal.width), dtype=np.uint8)
+        stats = {
+            "road_median": float(np.median(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY))),
+            "road_mad": 0.0,
+            "dark_thresh": 0.0,
+            "contours": float(len(detections)),
+        }
+        return detections, bgr, empty_mask, stats
 
 
 # ---------------------------------------------------------------------------
@@ -499,6 +721,8 @@ class HazardTracker:
                         s_est=s_obs,
                         y_est=det.y_center_m,
                         width_est=det.width_m,
+                        length_est=det.length_m,
+                        diameter_est=det.diameter_m,
                         confidence=det.confidence,
                         hits=1,
                         last_seen_t=sim_time_s,
@@ -513,6 +737,8 @@ class HazardTracker:
                 match.s_est = (1.0 - alpha) * match.s_est + alpha * s_obs
                 match.y_est = (1.0 - alpha) * match.y_est + alpha * det.y_center_m
                 match.width_est = (1.0 - alpha) * match.width_est + alpha * det.width_m
+                match.length_est = (1.0 - alpha) * match.length_est + alpha * det.length_m
+                match.diameter_est = (1.0 - alpha) * match.diameter_est + alpha * det.diameter_m
                 match.confidence = max(match.confidence * 0.96, det.confidence)
                 match.hits += 1
                 match.last_seen_t = sim_time_s
@@ -547,12 +773,12 @@ class LEDWarningMapper:
         self,
         num_leds: int = NUM_LEDS,
         pitch_m: float = LED_PITCH_M,
-        wide_threshold_m: float = WIDE_HAZARD_THRESHOLD_M,
+        wide_diameter_threshold_m: float = WIDE_DIAMETER_THRESHOLD_M,
         safety_pad_m: float = LED_SAFETY_PAD_M,
     ) -> None:
         self.num_leds = num_leds
         self.pitch_m = pitch_m
-        self.wide_threshold_m = wide_threshold_m
+        self.wide_diameter_threshold_m = wide_diameter_threshold_m
         self.safety_pad_m = safety_pad_m
         half = (num_leds - 1) * 0.5
         self.segment_centers_y = [(half - i) * pitch_m for i in range(num_leds)]
@@ -564,7 +790,9 @@ class LEDWarningMapper:
 
         for h in active_hazards:
             level = (
-                LED_STATE_RED if h.width_est >= self.wide_threshold_m else LED_STATE_AMBER
+                LED_STATE_RED
+                if h.diameter_est >= self.wide_diameter_threshold_m
+                else LED_STATE_AMBER
             )
             half_w = 0.5 * h.width_est + self.safety_pad_m
             y_min = h.y_est - half_w
@@ -592,6 +820,117 @@ class LEDWarningMapper:
 
 
 # ---------------------------------------------------------------------------
+# LED-reactive motorcycle rider avoidance (reads live rear LED bar state only)
+# ---------------------------------------------------------------------------
+class MotorcycleRiderAvoidance:
+    """Smooth kinematic lane-offset avoidance driven strictly by the rear LED strip.
+
+    The rider observes which side of the lead car's LED bar is glowing, waits a
+    realistic reaction delay, then turns the front fork/handlebars, leans the bike
+    into the curve, and glides past the hazard inside the ego lane before returning
+    to center once the warning clears.
+    """
+
+    def __init__(
+        self,
+        segment_centers_y: Sequence[float],
+        enabled: bool = True,
+        reaction_delay_s: float = RIDER_REACTION_DELAY_S,
+        avoid_offset_m: float = RIDER_AVOID_OFFSET_M,
+        max_lat_speed: float = RIDER_MAX_LAT_SPEED_MPS,
+        max_lat_accel: float = RIDER_MAX_LAT_ACCEL_MPS2,
+        forward_speed: float = VEHICLE_SPEED_MPS,
+    ) -> None:
+        self.segment_centers_y = list(segment_centers_y)
+        self.enabled = enabled
+        self.reaction_delay_s = reaction_delay_s
+        self.avoid_offset_m = avoid_offset_m
+        self.max_lat_speed = max_lat_speed
+        self.max_lat_accel = max_lat_accel
+        self.forward_speed = forward_speed
+        self.reset()
+
+    def reset(self) -> None:
+        self.y = 0.0
+        self.vy = 0.0
+        self.yaw = 0.0
+        self.roll = 0.0
+        self.steer = 0.0
+        self.target_y = 0.0
+        self._led_on_time = 0.0
+        self._latched_dir = 0  # -1 = right (-Y), +1 = left (+Y), 0 = center
+        self.last_status = "CENTER"
+
+    def _led_centroid_y(self, led_states: Sequence[int]) -> Optional[float]:
+        total_w = 0.0
+        weighted_y = 0.0
+        for yc, state in zip(self.segment_centers_y, led_states):
+            if state > 0:
+                w = float(state)
+                weighted_y += yc * w
+                total_w += w
+        if total_w <= 0.0:
+            return None
+        return weighted_y / total_w
+
+    def step(
+        self, led_states: Sequence[int], dt_s: float
+    ) -> Tuple[float, float, float, float, Optional[str]]:
+        """Update lateral pose, yaw, lean roll, and fork steering angle.
+
+        Returns (y_m, yaw_rad, roll_rad, steer_rad, optional_event_log_msg).
+        """
+        if not self.enabled:
+            self.last_status = "FIXED"
+            return (0.0, 0.0, 0.0, 0.0, None)
+
+        event_msg: Optional[str] = None
+        led_y = self._led_centroid_y(led_states)
+
+        if led_y is not None:
+            self._led_on_time += dt_s
+            if self._latched_dir == 0 and self._led_on_time >= self.reaction_delay_s:
+                # Move to the clearer side opposite the glowing LED centroid
+                self._latched_dir = -1 if led_y >= 0.0 else 1
+                self.target_y = self._latched_dir * self.avoid_offset_m
+                side = "LEFT" if self._latched_dir > 0 else "RIGHT"
+                self.last_status = f"AVOID {side}"
+                event_msg = (
+                    f"RIDER sees LED warning (y_led={led_y:+.2f}m) -> "
+                    f"steering {side} to y={self.target_y:+.2f}m"
+                )
+        else:
+            self._led_on_time = 0.0
+            if self._latched_dir != 0:
+                self._latched_dir = 0
+                self.target_y = 0.0
+                self.last_status = "RETURN"
+                event_msg = "RIDER sees LED cleared -> returning smoothly to lane center"
+
+        # Smooth critically-damped steering toward target_y
+        err_y = self.target_y - self.y
+        vy_cmd = self.max_lat_speed * math.tanh(err_y / 0.36)
+        max_dv = self.max_lat_accel * dt_s
+        dv = max(-max_dv, min(max_dv, vy_cmd - self.vy))
+        self.vy += dv
+        self.y += self.vy * dt_s
+        self.y = max(-1.12, min(1.12, self.y))
+
+        if self._latched_dir == 0 and abs(err_y) < 0.04 and abs(self.vy) < 0.04:
+            self.last_status = "CENTER"
+
+        self.yaw = math.atan2(self.vy, self.forward_speed)
+        # ENU/FLU: +roll around +X leans RIGHT (-Y), -roll leans LEFT (+Y)
+        self.roll = max(-RIDER_MAX_LEAN_RAD, min(RIDER_MAX_LEAN_RAD, -self.yaw * 1.25))
+        # Visible handlebar/front-fork turn angle around +Z (+steer turns LEFT, -steer turns RIGHT)
+        self.steer = max(
+            -RIDER_MAX_STEER_RAD,
+            min(RIDER_MAX_STEER_RAD, (vy_cmd - self.vy) * 0.32 + self.yaw * 0.65),
+        )
+        return (self.y, self.yaw, self.roll, self.steer, event_msg)
+
+
+# ---------------------------------------------------------------------------
 # HUD Display renderer (Webots Display overlay + optional PNG snapshot export)
 # ---------------------------------------------------------------------------
 def render_cv_display(
@@ -604,8 +943,10 @@ def render_cv_display(
     car_x: float,
     sim_time_s: float,
     diagnostic_mode: bool,
+    detector_label: str = "YOLO26N",
+    rider_status: str = "CENTER",
 ) -> None:
-    """Draw the live front-camera feed with CV detections and LED mirror bar."""
+    """Draw the live front-camera feed with detections (position + diameter) and LED mirror bar."""
     from controller import Display
 
     img_ref = display.imageNew(raw_bgra, Display.BGRA, calibration.width, calibration.height)
@@ -625,20 +966,20 @@ def render_cv_display(
     display.setAlpha(1.0)
     display.setFont("Arial", 11, True)
 
-    # Bounding boxes for current-frame CV detections
+    # Bounding boxes for current-frame detections
     for det in detections:
         bx, by, bw, bh = det.bbox
         color = 0xF59E0B if det.status == "DETECTED" else 0xFACC15
-        if det.width_m >= WIDE_HAZARD_THRESHOLD_M:
+        if det.diameter_m >= WIDE_DIAMETER_THRESHOLD_M:
             color = 0xEF4444
         display.setColor(color)
         display.drawRectangle(bx, by, bw, bh)
         label = (
             f"{det.status} {det.confidence:.2f} | "
-            f"d={det.d_ahead_m:.1f}m y={det.y_center_m:+.2f}m w={det.width_m:.2f}m"
+            f"d={det.d_ahead_m:.1f}m y={det.y_center_m:+.2f}m dia={det.diameter_m:.2f}m"
         )
         text_y = max(32, by - 16)
-        text_x = max(8, min(calibration.width - 270, bx - 40))
+        text_x = max(8, min(calibration.width - 285, bx - 40))
         display.drawText(label, text_x, text_y)
 
     # Top telemetry bar
@@ -647,10 +988,10 @@ def render_cv_display(
     display.fillRectangle(0, 0, calibration.width, 28)
     display.setAlpha(1.0)
     display.setColor(0xF8FAFC)
-    mode_tag = "CV+DIAG" if diagnostic_mode else "CV-ONLY"
+    mode_tag = f"{detector_label}+DIAG" if diagnostic_mode else detector_label
     hdr = (
         f"RoadGuard AI [{mode_tag}]  t={sim_time_s:4.1f}s  "
-        f"car_x={car_x:4.1f}m  active_hazards={len(active_hazards)}"
+        f"hazards={len(active_hazards)}  rider={rider_status}"
     )
     display.drawText(hdr, 10, 7)
 
@@ -700,11 +1041,11 @@ def save_annotated_frame(
         cv2.polylines(vis, [poly], True, (248, 189, 56), 1)
     for det in detections:
         bx, by, bw, bh = det.bbox
-        col = (18, 38, 255) if det.width_m >= WIDE_HAZARD_THRESHOLD_M else (0, 140, 255)
+        col = (18, 38, 255) if det.diameter_m >= WIDE_DIAMETER_THRESHOLD_M else (0, 140, 255)
         cv2.rectangle(vis, (bx, by), (bx + bw, by + bh), col, 2)
         cv2.putText(
             vis,
-            f"d={det.d_ahead_m:.1f} y={det.y_center_m:+.2f} w={det.width_m:.2f} c={det.confidence:.2f}",
+            f"d={det.d_ahead_m:.1f} y={det.y_center_m:+.2f} dia={det.diameter_m:.2f} c={det.confidence:.2f}",
             (max(4, bx - 30), max(18, by - 6)),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.45,
@@ -751,6 +1092,8 @@ def main() -> None:
     diagnostic_mode = _env_flag("ROADGUARD_DIAGNOSTIC")
     save_frames = _env_flag("ROADGUARD_SAVE_FRAMES")
     auto_loop = _env_flag("ROADGUARD_LOOP")
+    avoid_env = os.environ.get("ROADGUARD_MOTO_AVOID", "1").strip().lower()
+    moto_avoid_enabled = avoid_env not in ("0", "false", "no", "off")
 
     supervisor = Supervisor()
     timestep_ms = int(supervisor.getBasicTimeStep())
@@ -761,6 +1104,13 @@ def main() -> None:
     car_trans_field = car_node.getField("translation") if car_node else None
     moto_node = supervisor.getFromDef("FOLLOW_MOTORCYCLE")
     moto_trans_field = moto_node.getField("translation") if moto_node else None
+    moto_rot_field = moto_node.getField("rotation") if moto_node else None
+    moto_lean_node = supervisor.getFromDef("MOTO_LEAN_GROUP")
+    moto_lean_rot_field = moto_lean_node.getField("rotation") if moto_lean_node else None
+    moto_steer_node = supervisor.getFromDef("MOTO_STEER_FORK")
+    moto_steer_rot_field = moto_steer_node.getField("rotation") if moto_steer_node else None
+    cam_anchor_node = supervisor.getFromDef("CAMERA_ANCHOR")
+    cam_anchor_trans_field = cam_anchor_node.getField("translation") if cam_anchor_node else None
 
     if car_trans_field is None:
         raise RuntimeError("Could not access ROADGUARD_CAR translation field (check supervisor TRUE).")
@@ -797,9 +1147,18 @@ def main() -> None:
         pitch_rad=CAM_PITCH_RAD,
         car_front_x=CAR_FRONT_X,
     )
-    detector = OpenCVPotholeDetector(calibration)
+    detector_mode = os.environ.get("ROADGUARD_DETECTOR", DEFAULT_DETECTOR_MODE).strip().lower()
+    if detector_mode == "opencv":
+        detector = OpenCVPotholeDetector(calibration)
+        detector_label = "OPENCV"
+    else:
+        detector = YOLO26ONNXPotholeDetector(calibration)
+        detector_label = "YOLO26N"
     tracker = HazardTracker()
     led_mapper = LEDWarningMapper()
+    rider_avoid = MotorcycleRiderAvoidance(
+        led_mapper.segment_centers_y, enabled=moto_avoid_enabled
+    )
 
     # Optional HUD Display overlay
     display = supervisor.getDevice(DISPLAY_NAME)
@@ -824,8 +1183,8 @@ def main() -> None:
                 diag_gt_positions[def_name] = (t_val[0], t_val[1], lx, wy)
 
     print(
-        f"[RoadGuard AI] Started | step={timestep_ms}ms | cam={cam_w}x{cam_h} "
-        f"fov={math.degrees(cam_fov):.1f}deg | leds={NUM_LEDS} | "
+        f"[RoadGuard AI] Started | detector={detector_label} | step={timestep_ms}ms | "
+        f"cam={cam_w}x{cam_h} fov={math.degrees(cam_fov):.1f}deg | leds={NUM_LEDS} | "
         f"speed={VEHICLE_SPEED_MPS:.1f}m/s ({VEHICLE_SPEED_MPS * 3.6:.1f}km/h) | "
         f"follow={FOLLOW_DISTANCE_M:.1f}m | diagnostic={diagnostic_mode} | loop={auto_loop}"
     )
@@ -868,9 +1227,19 @@ def main() -> None:
                     print(
                         f"[t={sim_time_s:5.2f}s | car_x={current_car_x:5.2f}m] LED -> {mode:5s} "
                         f"segments={lit_indices} ({len(lit_indices)}/{NUM_LEDS}) "
-                        f"active_hazards={[(h.hazard_id, round(h.y_est, 2), round(h.width_est, 2)) for h in active_hazards]}"
+                        f"active_hazards={[(h.hazard_id, f'y={h.y_est:+.2f}m', f'dia={h.diameter_est:.2f}m', f'w={h.width_est:.2f}m') for h in active_hazards]}"
                     )
                     prev_led_states = list(led_states)
+
+                # Update reactive motorcycle rider steering strictly from live LED states
+                moto_y, moto_yaw, moto_roll, moto_steer, rider_evt = rider_avoid.step(
+                    led_states, dt_s
+                )
+                if rider_evt is not None:
+                    print(
+                        f"[t={sim_time_s:5.2f}s | moto_x={current_car_x - FOLLOW_DISTANCE_M:5.2f}m] "
+                        f"{rider_evt}"
+                    )
 
                 # Optional ground-truth calibration audit (strictly read-only diagnostic log)
                 if diagnostic_mode and detected_only and (step_idx % 10 == 0):
@@ -890,8 +1259,8 @@ def main() -> None:
                         )
                     print(
                         f"[DIAGNOSTIC AUDIT - NOT USED BY LED LOGIC] t={sim_time_s:5.2f}s "
-                        f"CV(d={d0.d_ahead_m:.2f}m, y={d0.y_center_m:+.2f}m, w={d0.width_m:.2f}m, "
-                        f"conf={d0.confidence:.2f}, med={stats['road_median']:.1f}, thr={stats['dark_thresh']:.1f})"
+                        f"{detector_label}(d={d0.d_ahead_m:.2f}m, y={d0.y_center_m:+.2f}m, "
+                        f"dia={d0.diameter_m:.2f}m, w={d0.width_m:.2f}m, conf={d0.confidence:.2f})"
                         f"{gt_note}"
                     )
 
@@ -907,6 +1276,8 @@ def main() -> None:
                         current_car_x,
                         sim_time_s,
                         diagnostic_mode,
+                        detector_label=detector_label,
+                        rider_status=rider_avoid.last_status,
                     )
 
                 if save_frames and (step_idx % 10 == 0):
@@ -930,12 +1301,21 @@ def main() -> None:
                 step_idx = 0
                 current_car_x = CAR_X0
                 tracker.reset()
+                rider_avoid.reset()
                 prev_led_states = [LED_STATE_OFF] * NUM_LEDS
                 for dev in leds:
                     dev.set(LED_STATE_OFF)
                 car_trans_field.setSFVec3f([CAR_X0, 0.0, 0.0])
                 if moto_trans_field is not None:
                     moto_trans_field.setSFVec3f([CAR_X0 - FOLLOW_DISTANCE_M, 0.0, 0.0])
+                if moto_rot_field is not None:
+                    moto_rot_field.setSFRotation([0.0, 0.0, 1.0, 0.0])
+                if moto_lean_rot_field is not None:
+                    moto_lean_rot_field.setSFRotation([1.0, 0.0, 0.0, 0.0])
+                if moto_steer_rot_field is not None:
+                    moto_steer_rot_field.setSFRotation([0.0, 0.0, 1.0, 0.0])
+                if cam_anchor_trans_field is not None:
+                    cam_anchor_trans_field.setSFVec3f([CAR_X0 - FOLLOW_DISTANCE_M, 0.0, 0.0])
                 _set_wheel_spin(wheel_fields, 0.0)
                 print("[RoadGuard AI] --- Looping scenario ---")
                 continue
@@ -946,7 +1326,15 @@ def main() -> None:
                 prev_led_states = [LED_STATE_OFF] * NUM_LEDS
                 car_trans_field.setSFVec3f([END_CAR_X, 0.0, 0.0])
                 if moto_trans_field is not None:
-                    moto_trans_field.setSFVec3f([END_CAR_X - FOLLOW_DISTANCE_M, 0.0, 0.0])
+                    moto_trans_field.setSFVec3f([END_CAR_X - FOLLOW_DISTANCE_M, rider_avoid.y, 0.0])
+                if moto_rot_field is not None:
+                    moto_rot_field.setSFRotation([0.0, 0.0, 1.0, 0.0])
+                if moto_lean_rot_field is not None:
+                    moto_lean_rot_field.setSFRotation([1.0, 0.0, 0.0, 0.0])
+                if moto_steer_rot_field is not None:
+                    moto_steer_rot_field.setSFRotation([0.0, 0.0, 1.0, 0.0])
+                if cam_anchor_trans_field is not None:
+                    cam_anchor_trans_field.setSFVec3f([END_CAR_X - FOLLOW_DISTANCE_M, 0.0, 0.0])
                 _set_wheel_spin(wheel_fields, END_CAR_X - CAR_X0)
                 current_car_x = END_CAR_X
                 print(
@@ -958,8 +1346,16 @@ def main() -> None:
             continue
 
         car_trans_field.setSFVec3f([next_car_x, 0.0, 0.0])
+        if cam_anchor_trans_field is not None:
+            cam_anchor_trans_field.setSFVec3f([next_car_x - FOLLOW_DISTANCE_M, 0.0, 0.0])
         if moto_trans_field is not None:
-            moto_trans_field.setSFVec3f([next_car_x - FOLLOW_DISTANCE_M, 0.0, 0.0])
+            moto_trans_field.setSFVec3f([next_car_x - FOLLOW_DISTANCE_M, rider_avoid.y, 0.0])
+        if moto_rot_field is not None:
+            moto_rot_field.setSFRotation([0.0, 0.0, 1.0, rider_avoid.yaw])
+        if moto_lean_rot_field is not None:
+            moto_lean_rot_field.setSFRotation([1.0, 0.0, 0.0, rider_avoid.roll])
+        if moto_steer_rot_field is not None:
+            moto_steer_rot_field.setSFRotation([0.0, 0.0, 1.0, rider_avoid.steer])
         _set_wheel_spin(wheel_fields, next_travel_m)
         current_car_x = next_car_x
         step_idx = next_step
