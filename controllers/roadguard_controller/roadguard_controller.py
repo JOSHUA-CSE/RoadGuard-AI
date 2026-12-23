@@ -69,7 +69,7 @@ LED_PITCH_M = 0.150
 LED_STATE_OFF = 0
 LED_STATE_AMBER = 1
 LED_STATE_RED = 2
-WIDE_HAZARD_THRESHOLD_M = 0.52  # >= 0.52 m wide triggers Red instead of Amber
+WIDE_HAZARD_THRESHOLD_M = 0.68  # >= 0.68 m wide triggers Red instead of Amber
 LED_SAFETY_PAD_M = 0.00         # Exact lateral interval mapping across 0.15 m segments
 
 # Detection ROI in car-local road coordinates (calibrated, pothole-agnostic)
@@ -89,8 +89,8 @@ CONF_LOW = 0.35                # Minimum confidence for status == "LOW_CONF"
 # Ground-truth node DEFs used *exclusively* in optional diagnostic audit logs
 DIAGNOSTIC_POTHOLE_DEFS = ("POTHOLE_1", "POTHOLE_2")
 DIAGNOSTIC_POTHOLE_SIZES = {
-    "POTHOLE_1": (0.60, 0.42),  # (length_x, width_y)
-    "POTHOLE_2": (0.78, 0.64),
+    "POTHOLE_1": (0.88, 0.65),  # (approx cavity length_x, width_y)
+    "POTHOLE_2": (1.06, 0.76),
 }
 
 

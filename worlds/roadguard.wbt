@@ -66,15 +66,33 @@ DEF ROAD_ENVIRONMENT Solid {
         }
       ]
     }
-    # Straight asphalt carriageway (top face at z = 0.000)
+    # Straight weathered Indian asphalt carriageway (top face at z = 0.000)
     Pose {
       translation 50.00 1.80 -0.10
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.24 0.25 0.27
-            roughness 0.94
+            baseColorMap ImageTexture {
+              url [
+                "../assets/indian_road_asphalt.jpg"
+              ]
+              repeatS TRUE
+              repeatT TRUE
+              filtering 4
+            }
+            roughness 1.0
+            roughnessMap ImageTexture {
+              url [
+                "../assets/indian_road_roughness.jpg"
+              ]
+              repeatS TRUE
+              repeatT TRUE
+              filtering 4
+            }
             metalness 0.0
+            textureTransform TextureTransform {
+              scale 36 2
+            }
           }
           geometry Box {
             size 140.00 7.60 0.20
@@ -82,14 +100,14 @@ DEF ROAD_ENVIRONMENT Solid {
         }
       ]
     }
-    # Right shoulder concrete curb
+    # Right shoulder dusty concrete curb
     Pose {
       translation 50.00 -2.18 0.06
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.64 0.64 0.62
-            roughness 0.90
+            baseColor 0.58 0.56 0.51
+            roughness 0.92
             metalness 0.0
           }
           geometry Box {
@@ -98,14 +116,14 @@ DEF ROAD_ENVIRONMENT Solid {
         }
       ]
     }
-    # Left shoulder concrete curb
+    # Left shoulder dusty concrete curb
     Pose {
       translation 50.00 5.78 0.06
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.64 0.64 0.62
-            roughness 0.90
+            baseColor 0.58 0.56 0.51
+            roughness 0.92
             metalness 0.0
           }
           geometry Box {
@@ -114,14 +132,14 @@ DEF ROAD_ENVIRONMENT Solid {
         }
       ]
     }
-    # Solid white right outer edge line (ego lane boundary y = -1.80)
+    # Slightly weathered white right outer edge line (ego lane boundary y = -1.80)
     Pose {
       translation 50.00 -1.80 0.004
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.92 0.92 0.90
-            roughness 0.72
+            baseColor 0.84 0.83 0.79
+            roughness 0.86
             metalness 0.0
           }
           geometry Box {
@@ -130,14 +148,14 @@ DEF ROAD_ENVIRONMENT Solid {
         }
       ]
     }
-    # Solid white left outer edge line (adjacent lane boundary y = +5.40)
+    # Slightly weathered white left outer edge line (adjacent lane boundary y = +5.40)
     Pose {
       translation 50.00 5.40 0.004
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.92 0.92 0.90
-            roughness 0.72
+            baseColor 0.84 0.83 0.79
+            roughness 0.86
             metalness 0.0
           }
           geometry Box {
@@ -152,8 +170,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -167,8 +185,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -182,8 +200,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -197,8 +215,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -212,8 +230,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -227,8 +245,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -242,8 +260,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -257,8 +275,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -272,8 +290,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -287,8 +305,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -302,8 +320,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -317,8 +335,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -332,8 +350,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -347,8 +365,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -362,8 +380,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -377,8 +395,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -392,8 +410,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -407,8 +425,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -422,8 +440,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -437,8 +455,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -452,8 +470,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -467,8 +485,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -482,8 +500,8 @@ DEF ROAD_ENVIRONMENT Solid {
         children [
           Shape {
             appearance PBRAppearance {
-              baseColor 0.90 0.72 0.12
-              roughness 0.75
+              baseColor 0.85 0.67 0.16
+              roughness 0.86
               metalness 0.0
             }
             geometry Box {
@@ -1834,154 +1852,58 @@ DEF ROAD_ENVIRONMENT Solid {
 # and intersecting the following motorcycle's straight path (y = 0.0)
 # ---------------------------------------------------------------------------
 DEF POTHOLE_1 Solid {
-  translation 28.000 0.140 0
+  translation 28.000 0.080 0
   name "pothole_1"
-  description "Simulated road pothole (0.60m x 0.42m)"
+  description "Textured Indian road pothole (cavity ~0.88m x 0.65m on 1.38m x 1.08m patch)"
   children [
-    # Cracked spalled asphalt apron (slightly lighter warm grey lip for contrast)
-    Transform {
-      translation 0.00 0.00 0.0018
-      scale 0.354 0.248 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.34 0.31 0.27
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0036
-            radius 1.0
-            subdivision 11
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    # Main dark recessed pothole cavity (primary irregular lobe)
-    Transform {
-      translation 0.00 0.00 0.0040
-      scale 0.288 0.202 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.032 0.030 0.034
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0040
-            radius 1.0
-            subdivision 11
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    # Offset secondary cavity lobes for organic jagged silhouette
-    Transform {
-      translation -0.066 0.034 0.0042
-      scale 0.204 0.151 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.025 0.024 0.028
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0040
-            radius 1.0
-            subdivision 9
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    Transform {
-      translation 0.078 -0.029 0.0044
-      scale 0.186 0.139 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.028 0.026 0.030
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0040
-            radius 1.0
-            subdivision 9
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    # Deep inner shadow core
-    Transform {
-      translation 0.01 -0.01 0.0062
-      scale 0.168 0.113 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.012 0.012 0.014
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0020
-            radius 1.0
-            subdivision 8
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    # Small gravel / broken asphalt spall chips along rim
     Pose {
-      translation -0.276 0.095 0.009
-      rotation 0 0 1 0.45
+      translation 0 0 0.002
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.40 0.37 0.33
-            roughness 1.0
+            baseColorMap ImageTexture {
+              url [
+                "../assets/pothole_india_1.jpg"
+              ]
+              repeatS FALSE
+              repeatT FALSE
+              filtering 4
+            }
+            roughness 0.96
             metalness 0.0
           }
-          geometry Box {
-            size 0.045 0.032 0.016
-          }
-        }
-      ]
-    }
-    Pose {
-      translation 0.255 -0.105 0.008
-      rotation 0 0 1 -0.60
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.38 0.35 0.31
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Box {
-            size 0.040 0.028 0.014
-          }
-        }
-      ]
-    }
-    Pose {
-      translation -0.045 0.218 0.008
-      rotation 0 0 1 0.95
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.36 0.34 0.30
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Box {
-            size 0.036 0.026 0.013
+          geometry IndexedFaceSet {
+            coord Coordinate {
+              point [
+                -0.6900 -0.5400 0
+                0.6900 -0.5400 0
+                0.6900 0.5400 0
+                -0.6900 0.5400 0
+              ]
+            }
+            normal Normal {
+              vector [
+                0 0 1
+              ]
+            }
+            texCoord TextureCoordinate {
+              point [
+                0 0
+                1 0
+                1 1
+                0 1
+              ]
+            }
+            coordIndex [
+              0 1 2 3 -1
+            ]
+            texCoordIndex [
+              0 1 2 3 -1
+            ]
+            normalPerVertex FALSE
+            solid TRUE
+            ccw TRUE
+            convex TRUE
           }
         }
       ]
@@ -1989,154 +1911,58 @@ DEF POTHOLE_1 Solid {
   ]
 }
 DEF POTHOLE_2 Solid {
-  translation 58.000 -0.180 0
+  translation 58.000 -0.100 0
   name "pothole_2"
-  description "Simulated road pothole (0.78m x 0.64m)"
+  description "Textured Indian road pothole (cavity ~1.06m x 0.76m on 1.52m x 1.24m patch)"
   children [
-    # Cracked spalled asphalt apron (slightly lighter warm grey lip for contrast)
-    Transform {
-      translation 0.00 0.00 0.0018
-      scale 0.460 0.378 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.34 0.31 0.27
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0036
-            radius 1.0
-            subdivision 11
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    # Main dark recessed pothole cavity (primary irregular lobe)
-    Transform {
-      translation 0.00 0.00 0.0040
-      scale 0.374 0.307 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.032 0.030 0.034
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0040
-            radius 1.0
-            subdivision 11
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    # Offset secondary cavity lobes for organic jagged silhouette
-    Transform {
-      translation -0.086 0.051 0.0042
-      scale 0.265 0.230 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.025 0.024 0.028
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0040
-            radius 1.0
-            subdivision 9
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    Transform {
-      translation 0.101 -0.045 0.0044
-      scale 0.242 0.211 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.028 0.026 0.030
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0040
-            radius 1.0
-            subdivision 9
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    # Deep inner shadow core
-    Transform {
-      translation 0.01 -0.01 0.0062
-      scale 0.218 0.173 1
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.012 0.012 0.014
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Cylinder {
-            height 0.0020
-            radius 1.0
-            subdivision 8
-            bottom FALSE
-          }
-        }
-      ]
-    }
-    # Small gravel / broken asphalt spall chips along rim
     Pose {
-      translation -0.359 0.144 0.009
-      rotation 0 0 1 0.45
+      translation 0 0 0.002
       children [
         Shape {
           appearance PBRAppearance {
-            baseColor 0.40 0.37 0.33
-            roughness 1.0
+            baseColorMap ImageTexture {
+              url [
+                "../assets/pothole_india_2.jpg"
+              ]
+              repeatS FALSE
+              repeatT FALSE
+              filtering 4
+            }
+            roughness 0.96
             metalness 0.0
           }
-          geometry Box {
-            size 0.045 0.032 0.016
-          }
-        }
-      ]
-    }
-    Pose {
-      translation 0.332 -0.160 0.008
-      rotation 0 0 1 -0.60
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.38 0.35 0.31
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Box {
-            size 0.040 0.028 0.014
-          }
-        }
-      ]
-    }
-    Pose {
-      translation -0.058 0.333 0.008
-      rotation 0 0 1 0.95
-      children [
-        Shape {
-          appearance PBRAppearance {
-            baseColor 0.36 0.34 0.30
-            roughness 1.0
-            metalness 0.0
-          }
-          geometry Box {
-            size 0.036 0.026 0.013
+          geometry IndexedFaceSet {
+            coord Coordinate {
+              point [
+                -0.7600 -0.6200 0
+                0.7600 -0.6200 0
+                0.7600 0.6200 0
+                -0.7600 0.6200 0
+              ]
+            }
+            normal Normal {
+              vector [
+                0 0 1
+              ]
+            }
+            texCoord TextureCoordinate {
+              point [
+                0 0
+                1 0
+                1 1
+                0 1
+              ]
+            }
+            coordIndex [
+              0 1 2 3 -1
+            ]
+            texCoordIndex [
+              0 1 2 3 -1
+            ]
+            normalPerVertex FALSE
+            solid TRUE
+            ccw TRUE
+            convex TRUE
           }
         }
       ]

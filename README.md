@@ -52,8 +52,8 @@ Both potholes lie **strictly between the car's tyre tracks** (`[-0.67, +0.67] m`
 
 | Node | World `(x, y)` | Size `(L × W)` | Tyre Clearance | Expected LED Behaviour |
 | --- | --- | --- | --- | --- |
-| `POTHOLE_1` | `(28.0, +0.14) m` | `0.60 × 0.42 m` | Right `0.60 m`, Left `0.32 m` (cavity) | **Amber**, center-left segments |
-| `POTHOLE_2` | `(58.0, -0.18) m` | `0.78 × 0.64 m` | Right `0.17 m`, Left `0.53 m` (cavity) | **Red**, wider center-right segments |
+| `POTHOLE_1` | `(28.0, +0.08) m` | Cavity `~0.88 × 0.65 m` (patch `1.38 × 1.08 m`) | Right `0.43 m`, Left `0.27 m` (cavity) | **Amber**, center-left segments |
+| `POTHOLE_2` | `(58.0, -0.10) m` | Cavity `~1.06 × 0.76 m` (patch `1.52 × 1.24 m`) | Right `0.19 m`, Left `0.39 m` (cavity) | **Red**, wider center-right segments |
 
 ### Camera Calibration Method
 
@@ -77,7 +77,7 @@ Hazard width is computed by projecting `(bbox_x, v_eval)` and `(bbox_x + bbox_w,
 ## Scenario Timeline (`v = 5.0 m/s`, `car_x0 = 14.0 m`, `moto_x0 = 4.0 m`)
 
 1. **`t = 0.0 – 0.6 s`**: Motorcycle trails behind the car; `POTHOLE_1` is occluded from the rider's line of sight by the car body.
-2. **`t = 0.6 – 2.3 s`**: Front camera detects `POTHOLE_1` ahead, estimates width (`~0.42 m`) and center-left offset (`~+0.14 m`), and illuminates the corresponding **Amber** rear LED segments.
+2. **`t = 0.6 – 2.3 s`**: Front camera detects `POTHOLE_1` ahead, estimates width (`~0.65 m`) and center-left offset (`~+0.08 m`), and illuminates the corresponding **Amber** rear LED segments.
 3. **`t = 2.4 – 3.2 s`**: Car straddles and passes safely over `POTHOLE_1` without either tyre touching it; odometry tracking keeps the rear warning **ON**.
 4. **`t = 3.2 – 4.8 s`**: `POTHOLE_1` emerges behind the car into the motorcycle rider's view while the LED warning remains lit; rider reaches `POTHOLE_1` at `t = 4.8 s`.
 5. **`t = 5.1 – 6.2 s`**: `POTHOLE_1` clears behind the motorcycle; all 11 LED segments switch **OFF**.
@@ -103,7 +103,11 @@ RoadGuardAI/
 ├── protos/
 │   └── README.md
 └── assets/
-    └── README.md
+    ├── README.md
+    ├── indian_road_asphalt.jpg
+    ├── indian_road_roughness.jpg
+    ├── pothole_india_1.jpg
+    └── pothole_india_2.jpg
 ```
 
 ---
@@ -169,7 +173,7 @@ To register the simulation after pushing your repository to GitHub (public):
 - **Kinematic motion**: Vehicle positions and wheel spin use deterministic Supervisor updates instead of tire-road dynamics, suspension bounce, or braking physics.
 - **Classical computer vision**: Detection relies on adaptive dark-anomaly luminance thresholding, low saturation, morphology, and local ring contrast. While genuine camera-image CV, it is sensitive to harsh localized shadows, dark wet asphalt patches, tar cracks, manhole covers, or nighttime glare.
 - **Flat-ground calibration assumption**: The analytical pinhole projection assumes a flat road (`z = 0`) and constant camera pitch (`0.24 rad`). Vehicle pitch/roll from braking, bumps, or hills will introduce ranging error.
-- **Fixed pothole geometry**: Potholes are modeled with lightweight raised/dark layered built-in primitives (no physical recessed mesh cavity or collision response) for cross-platform performance and zero external asset dependencies.
+- **Flat textured potholes**: Potholes use top-down photorealistic Indian road/pothole image textures mapped onto flat `IndexedFaceSet` quads (no physical recessed mesh cavity or collision response) for cross-platform performance and zero heavy 3D assets.
 - **Single-lane straight road**: No curves, multi-vehicle occlusion, dynamic lane changes, or motorcycle automatic avoidance maneuvers are included in this baseline prototype.
 - **Local verification environment**: Webots R2025a, `numpy`, and `opencv-python-headless` are not yet installed in the local development environment where these files were generated; full end-to-end visual verification must be run in Webots R2025a or on `webots.cloud`.
 
